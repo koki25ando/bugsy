@@ -1,19 +1,19 @@
-# Chrome ウェブストア 提出用テキスト
+# Chrome Web Store submission copy
 
-Developer Dashboard の各欄にそのまま貼れる形で書いてある。
-`—` の行はダッシュボードの項目名。
+Everything the Developer Dashboard asks for, ready to paste. Headings match the field
+names in the dashboard.
 
 ---
 
-## Store listing タブ
+## Store listing tab
 
-### Extension name（最大 75 文字）
+### Extension name (75 chars max)
 
 ```
 Bugsy
 ```
 
-### Short description（最大 132 文字）
+### Short description (132 chars max)
 
 ```
 The longer you linger on social media, the more pixel bugs crawl over the page. You can squash them. They multiply.
@@ -60,7 +60,7 @@ through Chrome's own permission prompt first.
 
 ### Category
 
-`Productivity`（サブカテゴリがあれば Workflow & Planning）
+`Productivity` (sub-category `Workflow & Planning` if offered)
 
 ### Language
 
@@ -68,7 +68,7 @@ through Chrome's own permission prompt first.
 
 ---
 
-## Privacy practices タブ
+## Privacy practices tab
 
 ### Single purpose description
 
@@ -80,8 +80,8 @@ stays. Every part of the extension serves that single behaviour.
 
 ### Permission justifications
 
-**host permissions（x.com, twitter.com, youtube.com, instagram.com, tiktok.com,
-facebook.com, reddit.com, threads.com, threads.net, linkedin.com）**
+**host permissions (x.com, twitter.com, youtube.com, instagram.com, tiktok.com,
+facebook.com, reddit.com, threads.com, threads.net, linkedin.com)**
 
 ```
 These are the social media sites the extension exists to discourage. On each one it
@@ -91,7 +91,7 @@ overlay is drawn in a closed shadow root and is removed when the user leaves. Ac
 is limited to this fixed list and the extension cannot run anywhere else.
 ```
 
-**optional host permissions（`*://*/*`）**
+**optional host permissions (`*://*/*`)**
 
 ```
 Nothing here is granted at install time. Users can add their own time-sink sites beyond
@@ -126,51 +126,63 @@ Bugsy for it. activeTab lets the popup read the hostname of the tab the user is
 looking at, and only at the moment the user clicks the toolbar icon.
 ```
 
-### Data usage の宣言
+### Data usage declaration
 
-- 収集する項目: **なし**（どのチェックボックスも入れない）
-- 3つの証明にすべてチェック:
+- Data collected: **none**. Leave every checkbox unticked.
+- Tick all three certifications:
   - I do not sell or transfer user data to third parties, outside of the approved use cases
   - I do not use or transfer user data for purposes that are unrelated to my item's single purpose
   - I do not use or transfer user data to determine creditworthiness or for lending purposes
 
 ### Privacy policy URL
 
-`PRIVACY.md` をどこかに公開してその URL を入れる。GitHub リポジトリを公開するなら
-`https://github.com/<user>/bugsy/blob/main/PRIVACY.md` でよい。
+```
+https://github.com/koki25ando/bugsy/blob/main/PRIVACY.md
+```
 
 ---
 
-## Distribution タブ
+## Distribution tab
 
-- Visibility: **Unlisted**（URL を知っている人だけ。あとから Public に変更できる）
+- Visibility: **Unlisted** — installable by anyone with the link, invisible to store
+  search. Can be switched to Public later.
 - Distribution: All regions
-- 「This item contains ads」→ No
-- Trader status（EU DSA）: 個人の無料拡張なら **Non-trader**
+- "This item contains ads": No
+- Trader status (EU DSA): **Non-trader** for a free personal extension. Declaring
+  trader means publishing your name, address and phone number on the listing page.
 
 ---
 
-## 画像
+## Images
 
-| 用途 | サイズ | 必須 |
+| Purpose | Size | Required |
 |---|---|---|
-| Store icon | 128×128 PNG | 必須（`icons/icon128.png`） |
-| Screenshot | 1280×800 PNG | 最低 1 枚、最大 5 枚 |
-| Small promo tile | 440×280 PNG | 任意 |
-| Marquee promo tile | 1400×560 PNG | 任意 |
+| Store icon | 128x128 PNG | Yes — `icons/icon128.png` |
+| Screenshot | 1280x800 PNG | At least 1, at most 5 |
+| Small promo tile | 440x280 PNG | Optional |
+| Marquee promo tile | 1400x560 PNG | Optional |
 
-スクリーンショットは**実際に拡張を入れた自分の Chrome で撮る**のが一番効く。
-モックより実物のほうが伝わるし、ログインが要るので他の誰にも撮れない。
+Screenshots are far more convincing taken from a real browser with the extension
+actually installed than from any mockup — and nobody else can take them, since they
+need a logged-in session.
 
-1. 拡張を読み込んで、対象サイト（YouTube か X）を開く
-2. DevTools を開く → デバイスツールバー（Cmd+Shift+M）→ サイズを `1280 x 800` に指定
-3. 虫が溜まるまで放置する。1分で4匹、2分で16匹、3分で40匹前後
-4. DevTools のコマンドパレット（Cmd+Shift+P）で `Capture screenshot`
+1. Load the extension and open a watched site (X or YouTube)
+2. Open DevTools, switch on the device toolbar (Cmd+Shift+M) and set the size to
+   `1280 x 800`
+3. Wait for the swarm to build. Roughly 4 bugs at one minute, 16 at two, 40 at three
+4. Run `Capture screenshot` from the DevTools command palette (Cmd+Shift+P)
 
-撮っておくと良い 3 枚:
+Three worth having:
 
-- 虫が20〜30匹くらい湧いた状態のフィード（これがメイン。1枚目にする）
-- 設定ページ全体
-- ポップアップを開いた状態
+- The feed with 20–30 bugs on it. This is the one that matters — make it the first
+- The full settings page
+- The popup, open
 
-`store/screenshots/` に置く。
+Anything captured at a different size can be converted:
+
+```bash
+python3 scripts/make-screenshot.py raw.png store/screenshots/01-feed.png \
+  --crop-top 46 --mask 88,735,135,58
+```
+
+Finished images live in `store/screenshots/`, raw captures in `store/screenshots/raw/`.

@@ -1,118 +1,152 @@
 # Bugsy
 
-SNS に長居するほど、ドット絵の虫が画面に湧いてくる Chrome 拡張（Manifest V3）。
+A Chrome extension (Manifest V3) that slowly fills social media with pixel-art bugs
+the longer you stay.
 
-- サイトを開いた瞬間から 1 匹いる
-- そこから指数カーブで増え、5 分で最大 100 匹に達する
-  （速さは 30 秒〜5 分、上限は 5〜1000 匹の範囲で設定できる）
-- 虫はクリックで潰せる。ただし 1 匹潰すと 2 匹湧く
-- カーソルが近づくと逃げる（周辺視野で動くものが一番気になる）
-- タブを離れて 30 秒で滞在時間がリセットされる。これが唯一の報酬
-- 同じ日に再訪すると、虫が出てくるのが前倒しになる
-- 虫が苦手な人向けに「彩度が落ちるだけ」のテーマも用意
+![Five minutes into a scroll session on X](store/screenshots/01-feed.png)
 
-UI は英語。組み込みの対象サイトは以下の 8 サービス:
+It does not block anything. It just makes staying unpleasant.
+
+- One bug is already there the moment you open a watched site
+- The swarm grows on an accelerating curve, reaching 100 bugs after five minutes
+  (speed is adjustable from 30 seconds to 5 minutes, the ceiling from 5 to 1000 bugs)
+- Bugs can be squashed. Two more hatch from every corpse
+- They run from your cursor, because movement at the edge of your vision is the
+  hardest thing to ignore
+- Leaving the tab for 30 seconds resets the timer. That reset is the only reward
+- Coming back the same day does not reset it — repeat visits start further along
+- A quiet mode drains the colour out of the page instead, for people who would rather
+  not look at bugs
+
+The UI is in English. Eight services are supported out of the box:
 
 X (Twitter) / YouTube / Instagram / TikTok / Facebook / Reddit / Threads / LinkedIn
 
-manifest の `host_permissions` もこの 8 サービスだけに絞ってあるので、
-インストール時に「すべてのサイトのデータを読み取り、変更する」という警告は出ない。
+`host_permissions` in the manifest is limited to exactly these, so installing Bugsy
+never shows the "read and change all your data on all websites" warning.
 
-それ以外のサイトは設定ページの「Your own sites」から自由に追加できる。
-追加時に `optional_host_permissions` からそのドメインぶんだけ Chrome の許可ダイアログが出て、
-許可されたら `chrome.scripting.registerContentScripts` で content script を動的登録する。
-Remove すると `chrome.permissions.remove` で権限も返す。
+Any other site can be added from "Your own sites" on the settings page. Adding one
+triggers Chrome's own permission prompt for that single origin via
+`optional_host_permissions`, and once granted the content script is registered with
+`chrome.scripting.registerContentScripts`. Removing the site calls
+`chrome.permissions.remove` and hands the access straight back.
 
-## 開発用インストール
+## Installing for development
 
-1. Chrome で `chrome://extensions` を開く
-2. 右上の「デベロッパーモード」をオンにする
-3. 「パッケージ化されていない拡張機能を読み込む」でこのフォルダを選ぶ
+1. Open `chrome://extensions`
+2. Turn on Developer mode
+3. Choose "Load unpacked" and select this folder
 
-## ストアへの提出
+## Publishing to the Chrome Web Store
 
 ```bash
 ./scripts/build.sh
 ```
 
-`dist/bugsy-<version>.zip` ができる。`dev/` や `store/` は入らない。
-提出時に貼るテキスト（説明文、権限の理由、プライバシー宣言）は
-[store/listing.md](store/listing.md) に全部そろえてある。
+This produces `dist/bugsy-<version>.zip`, with `dev/` and `store/` left out. Every
+piece of text the dashboard asks for — description, permission justifications, privacy
+declarations — is collected in [store/listing.md](store/listing.md).
 
-版を上げるたびに `manifest.json` の `version` を必ず上げること。
-同じバージョン番号は再アップロードできない。
+Bump `version` in `manifest.json` for every upload. The store will not accept the same
+version number twice.
 
-## 構成
+Screenshots are rejected at upload unless they are exactly 1280x800 or 640x400. A
+Retina capture is twice that, so it will not go through as-is:
 
-| ファイル | 役割 |
+```bash
+python3 scripts/make-screenshot.py raw.png store/screenshots/01-feed.png \
+  --crop-top 46 --mask 88,735,135,58
+```
+
+`--crop-top` trims the browser chrome off the top and `--mask` pixelates regions such
+as an account name. The mask is applied after the downscale, so the original text
+cannot survive the resize and reappear.
+
+## Layout
+
+| File | Role |
 |---|---|
-| `manifest.json` | MV3 の定義。対象サイトはここと `common.js` の両方にある |
-| `src/common.js` | 対応サービス一覧、設定のデフォルト、共通処理 |
-| `src/background.js` | service worker。サイトごとの連続滞在秒数を管理する唯一の場所 |
-| `src/content.js` | closed shadow DOM の canvas 1 枚に虫を全部描く |
-| `src/options.html` / `options.js` | 設定ページ |
-| `src/popup.html` / `popup.js` | ツールバーのポップアップ |
-| `dev/preview.html` | 拡張を読み込まずに虫の挙動だけ確認する |
-| `dev/ui.html` | 拡張を読み込まずに設定 / ポップアップの見た目を確認する |
-| `scripts/build.sh` | ストア提出用 zip を作る |
+| `manifest.json` | MV3 definition. Built-in sites live here *and* in `common.js` |
+| `src/common.js` | Supported services, default settings, shared helpers |
+| `src/background.js` | Service worker. The single owner of per-site elapsed time |
+| `src/content.js` | Draws every bug onto one canvas in a closed shadow root |
+| `src/options.html` / `options.js` | Settings page |
+| `src/popup.html` / `popup.js` | Toolbar popup |
+| `dev/preview.html` | Exercises the bug simulation without loading the extension |
+| `dev/ui.html` | Renders the settings page and popup without loading the extension |
+| `scripts/build.sh` | Builds the store zip |
+| `scripts/make-screenshot.py` | Converts a raw capture to the store's 1280x800 |
+| `store/listing.md` | Everything to paste into the store dashboard |
 
-**組み込みの**対象サイトを増やすときは **`manifest.json` の 2 箇所（`host_permissions` と
-`content_scripts.matches`）と `src/common.js` の `SUPPORTED`** の 3 箇所を揃える。
-片方だけだと、設定画面には出るのに動かない、という状態になる。
-（ユーザーが自分で足すぶんには、この作業は不要）
+Adding a **built-in** site means editing three places in step: `host_permissions` and
+`content_scripts.matches` in `manifest.json`, and `SUPPORTED` in `src/common.js`. Miss
+one and the site shows up in the settings page but nothing ever happens on it. (Sites
+users add themselves need none of this.)
 
-## 設計上のポイント
+## Design notes
 
-**エスカレーションのカーブ** — content / popup / options の 3 箇所から同じ答えが要るので、
-`common.js` の `bugsAt()` 1 つに寄せてある。ここを直せば 3 画面とも揃う。
+**The escalation curve** — content script, popup and options page all need the same
+answer, so it lives in `bugsAt()` in `common.js` alone. Change it there and all three
+agree.
 
-**時間の数え方** — MV3 の service worker は数十秒で寝るので `setInterval` では数えられない。
-content script が 1 秒ごとに tick を送り、background がそれを積算して
-`chrome.storage.session` に書き戻す。SW が寝ても復元できる。
+**Counting time** — an MV3 service worker sleeps after tens of seconds, so `setInterval`
+cannot be used to count. The content script sends a tick every second, the service
+worker accumulates it and writes back to `chrome.storage.session`, which survives the
+worker going to sleep.
 
-**描画** — 虫の数だけ DOM 要素を作らない。スプライトを起動時に
-オフスクリーン canvas へ 4 サイズ × 4 脚位相ぶん焼いておき、
-毎フレームは `drawImage` を回すだけ。1 匹ごとの `save`/`restore` もやめて
-変換行列を直接差し替えている（実測で約 1.8 倍速い）。
-1000 匹でも 1 フレーム 1ms 前後で、60fps の予算 16.7ms に対して十分余裕がある。
+**Drawing** — no DOM element per bug. Sprites are baked into offscreen canvases at
+startup in four sizes and four leg phases, and each frame is nothing but `drawImage`
+calls. Per-bug `save`/`restore` is avoided in favour of setting the transform matrix
+directly, which measured about 1.8x faster. Even at 1000 bugs a frame costs around 1ms
+against a 16.7ms budget at 60fps.
 
-**湧かせ方** — 少ないうちは画面の端から歩いて入ってくる。ただし匹数の多い設定だと
-端から歩かせている間ずっとふちだけ真っ黒で中央が空くので、40 匹を超えたら
-画面内に直接湧かせるように切り替えている。
+**Where bugs appear** — while there are few of them they walk in from the edge of the
+screen, which reads best. But at high ceilings that leaves the border solid black and
+the middle empty for as long as they take to walk in, so past 40 bugs they spawn
+directly inside the viewport instead.
 
-**クリックの扱い** — オーバーレイは `pointer-events: none` なのでページ操作は妨げない。
-代わりに window のキャプチャフェーズで `pointerdown` を見て、
-虫に当たった時だけ潰してイベントを止める。当たらなければページにそのまま流れる。
+**Handling clicks** — the overlay is `pointer-events: none`, so it never interferes with
+the page. Instead a capture-phase `pointerdown` listener on the window checks for a hit
+and only swallows the event when a bug was actually under the cursor. Anything else
+passes straight through.
 
-**虫の散らばり** — へりで生まれた虫をランダムウォークさせると端に溜まって
-中央が空く。各虫に画面内のランダムな目的地を持たせて弱く引っ張っている。
+**Keeping bugs spread out** — bugs born at the edge doing a pure random walk pile up
+along the border and leave the centre empty. Each one carries a random destination
+inside the viewport and is steered weakly towards it.
 
-**背景タブ対策** — バックグラウンドで開かれたタブでは `document_idle` の時点で
-`innerWidth` が 0 のことがある。0 のまま走らせると虫が左上に固まるので、
-寸法が取れるまでフレームをスキップし、毎フレーム変化を見て resize する。
+**Background tabs** — a tab opened in the background can still report `innerWidth` as 0
+at `document_idle`. Running with that value bunches every bug into the top-left corner,
+so frames are skipped until real dimensions are available and any change is picked up
+per frame.
 
-**全画面** — `fullscreenchange` を拾ってオーバーレイを全画面要素の中へ移す。
-ただし `<video>` を直接全画面にするサイトでは子要素を持てないので諦める。
+**Fullscreen** — `fullscreenchange` moves the overlay inside the fullscreen element.
+Sites that fullscreen a bare `<video>` are a lost cause, since a video element cannot
+have children.
 
-## 開発
+## Development
 
-拡張を読み込まずに挙動だけ見たいとき:
+To poke at the behaviour without loading the extension:
 
 ```bash
 python3 -m http.server 8765
 ```
 
-- `http://localhost:8765/dev/preview.html` — 虫の挙動。スライダーで滞在時間を前後させられる
-- `http://localhost:8765/dev/ui.html` — 設定ページ
-- `http://localhost:8765/dev/ui.html?popup` — ポップアップ
+- `http://localhost:8765/dev/preview.html` — the bug simulation, with a slider that
+  scrubs elapsed time back and forth
+- `http://localhost:8765/dev/ui.html` — the settings page
+- `http://localhost:8765/dev/ui.html?popup` — the popup
 
-`preview.html` はコンソールから設定を差し替えられる:
+`preview.html` can be driven from the console:
 
 ```js
 OVERRIDES = { fleeFromCursor: false, maxBugs: 120, rampSeconds: 60 }
 seconds = 300
-__bugsy()   // 内部状態を覗く
+__bugsy()   // inspect internal state
 ```
 
-`__bugsy()` はプレビューページが `BUGSY_PREVIEW` を立てた時だけ生える。
-拡張として動くときは isolated world なのでページ側からは立てられない。
+`__bugsy()` only exists when the preview page has set `BUGSY_PREVIEW`. Running as a real
+extension the content script is in an isolated world, so no page can set that flag.
+
+## License
+
+MIT

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ストア提出用の zip を dist/ に作る。dev/ や .claude/ は入れない。
+# Build the zip for the Chrome Web Store into dist/. Leaves out dev/ and .claude/.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -10,13 +10,13 @@ OUT="dist/bugsy-${VERSION}.zip"
 mkdir -p dist
 rm -f "$OUT"
 
-# -X: macOS の拡張属性を入れない（入ると審査で余計なファイルとして見られる）
+# -X drops macOS extended attributes, which otherwise appear as stray files in review
 zip -r -X -q "$OUT" manifest.json src icons -x '*.DS_Store' -x '__MACOSX/*'
 
 echo "built $OUT"
 unzip -Z1 "$OUT" | sed 's/^/  /'
 
 if unzip -Z1 "$OUT" | grep -qE '^(dev/|\.claude/|dist/|store/)'; then
-  echo "ERROR: 開発用ファイルが混入しています" >&2
+  echo "ERROR: development files leaked into the package" >&2
   exit 1
 fi
