@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "Bugsy",
+  "version": "0.1.0",
+  "description": "The longer you linger on social media, the more pixel bugs crawl over the page. You can squash them. They multiply.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "optional_host_permissions": ["*://*/*"],
+  "host_permissions": [
+    "*://*.x.com/*",
+    "*://*.twitter.com/*",
+    "*://*.youtube.com/*",
+    "*://*.instagram.com/*",
+    "*://*.tiktok.com/*",
+    "*://*.facebook.com/*",
+    "*://*.reddit.com/*",
+    "*://*.threads.com/*",
+    "*://*.threads.net/*",
+    "*://*.linkedin.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.x.com/*",
+        "*://*.twitter.com/*",
+        "*://*.youtube.com/*",
+        "*://*.instagram.com/*",
+        "*://*.tiktok.com/*",
+        "*://*.facebook.com/*",
+        "*://*.reddit.com/*",
+        "*://*.threads.com/*",
+        "*://*.threads.net/*",
+        "*://*.linkedin.com/*"
+      ],
+      "js": ["src/common.js", "src/content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "options_page": "src/options.html",
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "Bugsy"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "minimum_chrome_version": "116"
+}

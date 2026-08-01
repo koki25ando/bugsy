@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>Bugsy プレビュー</title>
+<style>
+  body { margin: 0; font: 15px/1.8 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+         background: #fbfaf8; color: #1d1d1b; }
+  .panel { position: sticky; top: 0; z-index: 10; display: flex; gap: 14px; align-items: center;
+           padding: 12px 20px; background: #fff; border-bottom: 1px solid #e4e1da; font-size: 13px; }
+  .panel input[type=range] { width: 260px; }
+  .feed { max-width: 620px; margin: 0 auto; padding: 40px 20px 120px; }
+  .post { padding: 22px 0; border-bottom: 1px solid #eae7e0; }
+  .post h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+  .post p { margin: 0; color: #4a4a45; }
+  .thumb { height: 160px; border-radius: 10px; background: #ecebe6; margin: 14px 0; }
+  a { color: #2f6bb5; }
+  b { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+  <div class="panel">
+    <label>滞在時間</label>
+    <input type="range" id="t" min="0" max="900" step="1" value="0" />
+    <b id="tv">0 秒</b>
+    <label><input type="checkbox" id="auto" checked /> 自動で進む</label>
+    <a href="#" id="link">リンクのクリック判定テスト</a>
+    <b id="clicks">0 回</b>
+  </div>
+
+  <div class="feed" id="feed"></div>
+
+<script>
+  /* 拡張の外で content.js を動かすためのスタブ。
+     コンソールから seconds / OVERRIDES をいじって挙動を確かめる。
+     例: OVERRIDES = { fleeFromCursor: false, maxBugs: 120 } */
+  var seconds = 0;
+  window.OVERRIDES = {};
+  window.BUGSY_PREVIEW = true; // コンソールから __bugsy() で内部状態を見る
+
+  /* ?forcetick=1 を付けると、非表示タブ（自動テスト等）でも動くようにする */
+  if (location.search.indexOf('forcetick=1') >= 0) {
+    Object.defineProperty(document, 'visibilityState', { get: function () { return 'visible'; } });
+    Object.defineProperty(document, 'hidden', { get: function () { return false; } });
+    document.hasFocus = function () { return true; };
+    if (!window.innerWidth) {
+      Object.defineProperty(window, 'innerWidth', { get: function () { return 1280; } });
+      Object.defineProperty(window, 'innerHeight', { get: function () { return 720; } });
+    }
+    window.requestAnimationFrame = function (cb) {
+      return setTimeout(function () { cb(performance.now()); }, 16);
+    };
+  }
+
+  window.chrome = {
+    runtime: {
+      lastError: null,
+      sendMessage: function (msg, cb) {
+        var s = self.BUGSY.normalizeSettings(window.OVERRIDES || {});
+        setTimeout(function () {
+          cb({
+            host: 'preview.local',
+            targeted: true,
+            active: true,
+            snoozedUntil: 0,
+            seconds: seconds,
+            effectiveSeconds: seconds,
+            boostSeconds: 0,
+            visits: 1,
+            settings: s
+          });
+        }, 0);
+      },
+      openOptionsPage: function () {}
+    },
+    storage: { onChanged: { addListener: function () {} } }
+  };
+</script>
+<script>
+  /* 編集した内容が確実に反映されるようキャッシュを避けて読み込む */
+  var bust = '?t=' + Date.now();
+  document.write('<script src="../src/common.js' + bust + '"><\/script>');
+  document.write('<script src="../src/content.js' + bust + '"><\/script>');
+</script>
+<script>
+  var slider = document.getElementById('t');
+  var out = document.getElementById('tv');
+  var auto = document.getElementById('auto');
+  var clicks = 0;
+
+  document.getElementById('link').addEventListener('click', function (e) {
+    e.preventDefault();
+    clicks++;
+    document.getElementById('clicks').textContent = clicks + ' 回';
+  });
+
+  slider.addEventListener('input', function () {
+    seconds = Number(slider.value);
+    auto.checked = false;
+  });
+
+  setInterval(function () {
+    if (auto.checked) seconds = Math.min(900, seconds + 3);
+    slider.value = seconds;
+    out.textContent = seconds + ' 秒';
+  }, 1000);
+
+  var feed = document.getElementById('feed');
+  var titles = [
+    'まだ読んでいなかった記事', '3年前の投稿が回ってきた', 'おすすめのショート動画',
+    '知らない人の意見に腹が立った', '関連する別の記事', 'また同じような投稿'
+  ];
+  var body = 'ここに本文が入ります。虫が増えてくると、この行を目で追うのが少しずつ難しくなっていきます。';
+  for (var i = 0; i < titles.length; i++) {
+    var d = document.createElement('div');
+    d.className = 'post';
+    d.innerHTML = '<h3>' + titles[i] + '</h3><p>' + body + body + '</p>' +
+      (i % 2 === 0 ? '<div class="thumb"></div>' : '');
+    feed.appendChild(d);
+  }
+</script>
+</body>
+</html>

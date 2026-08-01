@@ -1,0 +1,194 @@
+/* Bugsy — 設定のデフォルトと共通ユーティリティ。
+   background / content / options / popup の全コンテキストから読める
+   クラシックスクリプトとして書いてある（self に生やすだけ）。 */
+(function (root) {
+  'use strict';
+
+  /* manifest の host_permissions と 1 対 1 で対応するサービス一覧。
+     ここに無いドメインでは content script がそもそも動かないので、
+     設定画面はこの一覧からのチェックボックスにしてある。 */
+  var SUPPORTED = [
+    { id: 'x', label: 'X (Twitter)', domains: ['x.com', 'twitter.com'] },
+    { id: 'youtube', label: 'YouTube', domains: ['youtube.com'] },
+    { id: 'instagram', label: 'Instagram', domains: ['instagram.com'] },
+    { id: 'tiktok', label: 'TikTok', domains: ['tiktok.com'] },
+    { id: 'facebook', label: 'Facebook', domains: ['facebook.com'] },
+    { id: 'reddit', label: 'Reddit', domains: ['reddit.com'] },
+    { id: 'threads', label: 'Threads', domains: ['threads.com', 'threads.net'] },
+    { id: 'linkedin', label: 'LinkedIn', domains: ['linkedin.com'] }
+  ];
+
+  var ALL_DOMAINS = SUPPORTED.reduce(function (acc, s) {
+    return acc.concat(s.domains);
+  }, []);
+
+  var DEFAULTS = {
+    enabled: true,
+
+    // 有効にしている組み込みドメイン。サブドメインは自動でマッチする
+    sites: ALL_DOMAINS.slice(),
+
+    // ユーザーが自分で足したドメイン。追加時に optional_host_permissions を
+    // 個別に要求し、content script を動的登録する
+    customSites: [],
+
+    theme: 'bugs', // 'bugs' | 'grayscale' | 'both'
+
+    rampSeconds: 300, // 1 匹から最大匹数に達するまでの秒数。これが「増える速さ」
+    maxBugs: 100,
+    awayResetSeconds: 30, // このサイトから離れてこの秒数で滞在時間がリセット
+
+    squashable: true, // クリックで潰せる
+    squashSpawns: 2, // 1匹潰すと湧く数
+    fleeFromCursor: true, // カーソルから逃げる
+
+    visitBoost: true, // 同日の再訪でスタート地点が前倒しになる
+    visitBoostSeconds: 60, // 再訪1回あたりの前倒し秒数（最大 grace + ramp/3）
+
+    respectReducedMotion: true
+  };
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  /* エスカレーションのカーブ。content / popup / options の 3 箇所から
+     同じ答えが要るので、定義はここ 1 つに寄せてある。
+     滞在 0 秒でいきなり 1 匹。そこから rampSeconds かけて maxBugs まで。
+     指数を 1 より大きくしているのは、最初はゆっくり、後半で一気に増やすため。 */
+  var CURVE_EXP = 1.8;
+
+  function progressAt(seconds, settings) {
+    return clamp(seconds / settings.rampSeconds, 0, 1);
+  }
+
+  function bugsAt(seconds, settings) {
+    var u = progressAt(seconds, settings);
+    return Math.max(1, Math.round(1 + (settings.maxBugs - 1) * Math.pow(u, CURVE_EXP)));
+  }
+
+  /** 'www.youtube.com' が 'youtube.com' にマッチするか（ラベル境界で判定） */
+  function hostMatches(hostname, pattern) {
+    if (!hostname || !pattern) return false;
+    var h = String(hostname).toLowerCase().replace(/\.$/, '');
+    var p = String(pattern).toLowerCase().trim().replace(/^\*\./, '').replace(/\/.*$/, '');
+    if (!p) return false;
+    return h === p || h.endsWith('.' + p);
+  }
+
+  function matchesAny(hostname, patterns) {
+    if (!patterns) return false;
+    for (var i = 0; i < patterns.length; i++) {
+      if (hostMatches(hostname, patterns[i])) return patterns[i];
+    }
+    return false;
+  }
+
+  /** 'https://News.YCombinator.com/news' → 'news.ycombinator.com' */
+  function cleanDomain(s) {
+    return String(s == null ? '' : s)
+      .toLowerCase()
+      .trim()
+      .replace(/^https?:\/\//, '')
+      .replace(/^\*\./, '')
+      .replace(/^www\./, '')
+      .replace(/[/?#].*$/, '')
+      .replace(/:\d+$/, '')
+      .replace(/\.$/, '');
+  }
+
+  function isDomain(s) {
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) && s.length <= 253;
+  }
+
+  /** そのドメインを対象にするための optional_host_permissions のパターン */
+  function originFor(domain) {
+    return '*://*.' + domain + '/*';
+  }
+
+  /** 組み込みと自前を合わせた「今 Bugsy が見ているドメイン」 */
+  function activeDomains(settings) {
+    return (settings.sites || []).concat(settings.customSites || []);
+  }
+
+  function normalizeSettings(raw) {
+    var out = {};
+    for (var k in DEFAULTS) out[k] = DEFAULTS[k];
+    if (raw) {
+      for (var j in DEFAULTS) {
+        if (raw[j] !== undefined && raw[j] !== null) out[j] = raw[j];
+      }
+    }
+    // 権限を持っていないドメインが混ざっても意味がないので、対応表で濾す
+    out.sites = (out.sites || []).map(cleanDomain).filter(function (s) {
+      return ALL_DOMAINS.indexOf(s) >= 0;
+    });
+
+    out.customSites = (out.customSites || []).map(cleanDomain).filter(function (s, i, a) {
+      return isDomain(s) && ALL_DOMAINS.indexOf(s) < 0 && a.indexOf(s) === i;
+    });
+    out.rampSeconds = clamp(Number(out.rampSeconds) || 60, 30, 300);
+    out.maxBugs = clamp(Math.round(Number(out.maxBugs) || 1), 1, 1000);
+    out.awayResetSeconds = clamp(Number(out.awayResetSeconds) || 0, 3, 600);
+    out.squashSpawns = clamp(Math.round(Number(out.squashSpawns) || 0), 0, 6);
+    out.visitBoostSeconds = clamp(Number(out.visitBoostSeconds) || 0, 0, 600);
+    return out;
+  }
+
+  function loadSettings() {
+    return chrome.storage.local.get('settings').then(function (r) {
+      return normalizeSettings(r && r.settings);
+    });
+  }
+
+  function saveSettings(patch) {
+    return loadSettings().then(function (cur) {
+      var next = normalizeSettings(Object.assign({}, cur, patch));
+      return chrome.storage.local.set({ settings: next }).then(function () {
+        return next;
+      });
+    });
+  }
+
+  function formatDuration(sec) {
+    sec = Math.max(0, Math.round(sec));
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    if (m === 0) return s + 's';
+    return m + 'm ' + String(s).padStart(2, '0') + 's';
+  }
+
+  /** hostname が対応サービスのどれかなら、そのサービス定義を返す */
+  function serviceFor(hostname) {
+    for (var i = 0; i < SUPPORTED.length; i++) {
+      if (matchesAny(hostname, SUPPORTED[i].domains)) return SUPPORTED[i];
+    }
+    return null;
+  }
+
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  root.BUGSY = {
+    DEFAULTS: DEFAULTS,
+    SUPPORTED: SUPPORTED,
+    ALL_DOMAINS: ALL_DOMAINS,
+    serviceFor: serviceFor,
+    cleanDomain: cleanDomain,
+    isDomain: isDomain,
+    originFor: originFor,
+    activeDomains: activeDomains,
+    clamp: clamp,
+    bugsAt: bugsAt,
+    progressAt: progressAt,
+    hostMatches: hostMatches,
+    matchesAny: matchesAny,
+    normalizeSettings: normalizeSettings,
+    loadSettings: loadSettings,
+    saveSettings: saveSettings,
+    formatDuration: formatDuration,
+    todayKey: todayKey
+  };
+})(typeof self !== 'undefined' ? self : this);

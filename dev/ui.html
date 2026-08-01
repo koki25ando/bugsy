@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bugsy UI preview</title>
+</head>
+<body>
+<script>
+  /* 拡張として読み込まずに options / popup の見た目を確認するための土台。
+     src/ の本物の HTML を読み込んで、chrome.* だけ差し替える。
+     dev/ui.html          → 設定ページ
+     dev/ui.html?popup    → ポップアップ */
+  var STORE = {};
+
+  window.chrome = {
+    storage: {
+      local: {
+        get: function (k) { return Promise.resolve(STORE[k] ? (function () { var o = {}; o[k] = STORE[k]; return o; })() : {}); },
+        set: function (o) { for (var k in o) STORE[k] = o[k]; return Promise.resolve(); }
+      },
+      onChanged: { addListener: function () {} }
+    },
+    runtime: {
+      lastError: null,
+      openOptionsPage: function () {},
+      sendMessage: function (msg, cb) {
+        var s = self.BUGSY.normalizeSettings(STORE.settings);
+        setTimeout(function () {
+          cb({
+            host: 'x.com',
+            service: 'X (Twitter)',
+            builtIn: true,
+            supported: true,
+            targeted: true,
+            active: true,
+            snoozedUntil: 0,
+            seconds: 372,
+            effectiveSeconds: 432,
+            boostSeconds: 60,
+            visits: 2,
+            settings: s
+          });
+        }, 0);
+      }
+    },
+    tabs: {
+      query: function () { return Promise.resolve([{ url: 'https://x.com/home' }]); }
+    },
+    permissions: {
+      // 本物は Chrome のダイアログが出る。ここは常に許可した体で進める
+      request: function (p, cb) { cb(true); },
+      remove: function (p, cb) { cb(true); },
+      contains: function (p) { return Promise.resolve(true); },
+      onAdded: { addListener: function () {} },
+      onRemoved: { addListener: function () {} }
+    }
+  };
+
+  var which = location.search.indexOf('popup') >= 0 ? 'popup' : 'options';
+  var req = new XMLHttpRequest();
+  req.open('GET', '../src/' + which + '.html?t=' + Date.now(), false);
+  req.send();
+  var doc = new DOMParser().parseFromString(req.responseText, 'text/html');
+  var head = doc.head.innerHTML.replace(/<title>[\s\S]*?<\/title>/i, '');
+  var body = doc.body.innerHTML.replace(/src="(?!\.\.\/)/g, 'src="../src/');
+  document.write(head);
+  document.write(body);
+</script>
+</body>
+</html>

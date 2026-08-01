@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bugsy settings</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    max-width: 620px; margin: 0 auto; padding: 32px 24px 64px;
+    font: 14px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: Canvas; color: CanvasText;
+  }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .sub { opacity: .6; font-size: 13px; margin: 0 0 28px; }
+  section { border-top: 1px solid color-mix(in srgb, CanvasText 14%, transparent); padding: 20px 0; }
+  h2 { font-size: 14px; font-weight: 600; margin: 0 0 14px; }
+  label { display: block; margin: 0 0 4px; font-size: 13px; }
+  .hint { font-size: 12px; opacity: .55; margin: 2px 0 14px; }
+  .field { margin-bottom: 18px; }
+  input[type=range] { width: 100%; }
+  select {
+    padding: 6px 10px; font: inherit; font-size: 13px; border-radius: 7px;
+    border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+    background: transparent; color: inherit;
+  }
+  .check { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 14px; }
+  .check input { margin-top: 5px; }
+  .check div { flex: 1; }
+  .sites { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+  .sites label { display: flex; align-items: center; gap: 9px; margin: 0; padding: 5px 0; font-size: 13px; }
+  .sites .dom { font-size: 11px; opacity: .45; }
+  .addrow { display: flex; gap: 8px; margin-top: 12px; }
+  .addrow input {
+    flex: 1; padding: 7px 10px; font: inherit; font-size: 13px; border-radius: 7px;
+    border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+    background: transparent; color: inherit;
+  }
+  .addrow button { padding: 7px 14px; white-space: nowrap; }
+  .err { font-size: 12px; color: #c0392b; margin: 8px 0 0; min-height: 1px; }
+  .custom { display: flex; align-items: center; gap: 10px; padding: 7px 0;
+            border-top: 1px solid color-mix(in srgb, CanvasText 10%, transparent); font-size: 13px; }
+  .custom span { flex: 1; }
+  .custom button { padding: 3px 10px; font-size: 12px; }
+  .empty { font-size: 13px; opacity: .5; padding: 6px 0; }
+  .val { float: right; font-variant-numeric: tabular-nums; opacity: .7; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  td { padding: 5px 0; border-top: 1px solid color-mix(in srgb, CanvasText 10%, transparent); }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .bar { display: inline-block; height: 7px; border-radius: 4px; background: #d84a2f; vertical-align: middle; margin-right: 8px; }
+  footer { position: sticky; bottom: 0; padding: 14px 0; background: Canvas; display: flex; gap: 10px; align-items: center;
+           border-top: 1px solid color-mix(in srgb, CanvasText 14%, transparent); }
+  button {
+    padding: 8px 18px; font: inherit; font-size: 13px; cursor: pointer;
+    border: 1px solid color-mix(in srgb, CanvasText 24%, transparent);
+    border-radius: 7px; background: transparent; color: inherit;
+  }
+  button:hover { background: color-mix(in srgb, CanvasText 7%, transparent); }
+  #saved { font-size: 12px; opacity: 0; transition: opacity .2s; }
+  #saved.show { opacity: .65; }
+</style>
+</head>
+<body>
+  <h1>Bugsy settings</h1>
+  <p class="sub">The longer you stay on a watched site, the more pixel bugs crawl over the page.</p>
+
+  <section>
+    <h2>General</h2>
+    <div class="check">
+      <input type="checkbox" id="enabled" />
+      <div><label for="enabled">Bugsy is on</label></div>
+    </div>
+    <div class="field">
+      <label for="theme">What happens</label>
+      <select id="theme">
+        <option value="bugs">Bugs only</option>
+        <option value="grayscale">Color drains away (no bugs)</option>
+        <option value="both">Both</option>
+      </select>
+      <p class="hint">If bugs make your skin crawl in the wrong way, use the color-draining mode instead.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Watched sites</h2>
+    <div class="sites" id="sites"></div>
+    <p class="hint">Subdomains are covered automatically, so youtube.com also means m.youtube.com.</p>
+  </section>
+
+  <section>
+    <h2>Your own sites</h2>
+    <div id="customList"></div>
+    <div class="addrow">
+      <input type="text" id="customInput" placeholder="news.ycombinator.com" spellcheck="false" autocomplete="off" />
+      <button id="addSite">Add site</button>
+    </div>
+    <p class="err" id="customErr"></p>
+    <p class="hint">Chrome will ask you to approve access to each site you add, and you can take it back at any time by removing the site here. Bugsy cannot see a site until you have added it.</p>
+  </section>
+
+  <section>
+    <h2>How it escalates</h2>
+    <p class="hint" style="margin-top:-6px">One bug shows up the moment you land on a watched site. From there the swarm grows.</p>
+    <div class="field">
+      <label for="ramp">Time to grow from one bug to the full swarm<span class="val" id="rampV"></span></label>
+      <input type="range" id="ramp" min="30" max="300" step="15" />
+      <p class="hint">This is the speed dial. Shorter means the screen gets unusable faster.</p>
+    </div>
+    <div class="field">
+      <label for="maxBugs">Maximum bugs<span class="val" id="maxBugsV"></span></label>
+      <input type="range" id="maxBugs" min="5" max="1000" step="5" />
+      <p class="hint">At a few hundred they cover the page outright. A thousand still runs at full frame rate, but there will be nothing left to read.</p>
+    </div>
+    <div class="field">
+      <label for="away">Time away before the counter resets<span class="val" id="awayV"></span></label>
+      <input type="range" id="away" min="5" max="300" step="5" />
+      <p class="hint">Leave the tab for this long and your timer goes back to zero. That reset is the only reward Bugsy offers.</p>
+    </div>
+
+    <table id="curve"></table>
+  </section>
+
+  <section>
+    <h2>How the bugs behave</h2>
+    <div class="check">
+      <input type="checkbox" id="squashable" />
+      <div>
+        <label for="squashable">Bugs can be squashed</label>
+        <p class="hint">A click that lands on a bug squashes it and never reaches the page underneath.</p>
+      </div>
+    </div>
+    <div class="field">
+      <label for="spawns">Bugs that hatch per squash<span class="val" id="spawnsV"></span></label>
+      <input type="range" id="spawns" min="0" max="5" step="1" />
+      <p class="hint">At 2 the swarm grows every time you fight it. At 0 squashing actually helps.</p>
+    </div>
+    <div class="check">
+      <input type="checkbox" id="flee" />
+      <div>
+        <label for="flee">Bugs flee from the cursor</label>
+        <p class="hint">Movement at the edge of your vision is the hardest thing to ignore.</p>
+      </div>
+    </div>
+    <div class="check">
+      <input type="checkbox" id="visitBoost" />
+      <div>
+        <label for="visitBoost">Come back the same day and they arrive sooner</label>
+        <p class="hint">Stops the "close the tab and reopen it" workaround from resetting everything.</p>
+      </div>
+    </div>
+    <div class="field">
+      <label for="boostSec">Head start per repeat visit<span class="val" id="boostSecV"></span></label>
+      <input type="range" id="boostSec" min="0" max="300" step="10" />
+    </div>
+    <div class="check">
+      <input type="checkbox" id="reduced" />
+      <div>
+        <label for="reduced">Respect the system "reduce motion" setting</label>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <button id="save">Save</button>
+    <button id="restore">Reset to defaults</button>
+    <span id="saved">Saved</span>
+  </footer>
+
+  <script src="common.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
