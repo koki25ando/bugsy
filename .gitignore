@@ -1,6 +1,6 @@
-# ビルド成果物（scripts/build.sh で作り直せる）
+# Build output (regenerate with scripts/build.sh)
 dist/
 
-# エディタ / OS
+# Editor / OS
 .DS_Store
 .claude/
