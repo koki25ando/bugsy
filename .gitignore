@@ -1,0 +1,6 @@
+# ビルド成果物（scripts/build.sh で作り直せる）
+dist/
+
+# エディタ / OS
+.DS_Store
+.claude/
