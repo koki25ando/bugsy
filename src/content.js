@@ -39,6 +39,8 @@
   var sprites = null; // sprites[sizeIdx][phase]
   var splatSprites = null;
   var spriteMeta = [];
+  var spriteKey = null; // 焼き込んだ色。変わったらスプライトを作り直す
+  var pro = false;
 
   /* ---------------------------------------------------------------- sprite */
 
@@ -90,7 +92,7 @@
     }
   }
 
-  function makeBugSprite(p, phase) {
+  function makeBugSprite(p, phase, pal) {
     var w = Math.ceil(15 * p) + 6;
     var h = Math.ceil(17 * p) + 6;
     var cv = document.createElement('canvas');
@@ -99,8 +101,9 @@
     var c = cv.getContext('2d');
     c.translate(w / 2, h / 2 + p);
 
-    // 明るいページでも暗いページでも見えるように、白いリムで縁取る
-    var rim = 'rgba(255,255,255,0.5)';
+    // 明るいページでも暗いページでも見えるようにリムで縁取る。
+    // リムの明暗は虫の色から決まる（common.js の bugPalette）
+    var rim = pal.rim;
     var offs = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1]];
     for (var i = 0; i < offs.length; i++) {
       c.save();
@@ -108,11 +111,11 @@
       paintBug(c, p, phase, { body: rim, hi: rim, leg: rim });
       c.restore();
     }
-    paintBug(c, p, phase, { body: '#17171b', hi: '#3d3d47', leg: '#0f0f12' });
+    paintBug(c, p, phase, pal);
     return cv;
   }
 
-  function makeSplatSprite(p) {
+  function makeSplatSprite(p, pal) {
     var w = Math.ceil(14 * p);
     var h = Math.ceil(14 * p);
     var cv = document.createElement('canvas');
@@ -129,30 +132,40 @@
       [4, 1], [-4, -1], [3, 2], [-3, -2], [0, 3], [-1, -3], [2, 3], [-2, 3],
       [5, 0], [-5, 1], [4, -2], [-4, 2], [1, 4], [-1, 4]
     ];
-    c.fillStyle = 'rgba(255,255,255,0.55)';
+    c.fillStyle = pal.rim;
     for (var k = 0; k < cells.length; k++) {
       c.fillRect(cells[k][0] * p - 1, cells[k][1] * p - 1, p + 2, p + 2);
     }
-    c.fillStyle = '#1a1a20';
+    c.fillStyle = pal.body;
     for (var j = 0; j < cells.length; j++) {
       c.fillRect(cells[j][0] * p - 0.5, cells[j][1] * p - 0.5, p + 1, p + 1);
     }
     return cv;
   }
 
-  function buildSprites() {
-    if (sprites) return;
+  /* スプライトは色を焼き込んだ canvas なので、色が変わったら焼き直す。
+     毎フレーム呼ばれるが、実際に走るのは色が変わった時だけ。 */
+  function buildSprites(pal) {
+    var key = pal.body + '|' + pal.hi + '|' + pal.leg + '|' + pal.rim;
+    if (spriteKey === key) return;
+    spriteKey = key;
+
     sprites = [];
     splatSprites = [];
     spriteMeta = [];
     for (var s = 0; s < PIXEL_SIZES.length; s++) {
       var p = PIXEL_SIZES[s];
       var row = [];
-      for (var ph = 0; ph < PHASES; ph++) row.push(makeBugSprite(p, ph));
+      for (var ph = 0; ph < PHASES; ph++) row.push(makeBugSprite(p, ph, pal));
       sprites.push(row);
-      splatSprites.push(makeSplatSprite(p));
+      splatSprites.push(makeSplatSprite(p, pal));
       spriteMeta.push({ p: p, hit: Math.max(15, 7 * p) });
     }
+  }
+
+  /** 虫の色は Pro 機能。無料版は常に既定色 */
+  function currentPalette() {
+    return B.bugPalette(pro && cfg ? cfg.bugColor : B.DEFAULTS.bugColor);
   }
 
   /* ----------------------------------------------------------------- layer */
@@ -495,6 +508,7 @@
     targetCount();
 
     if (cfg.theme === 'bugs' || cfg.theme === 'both') {
+      buildSprites(currentPalette());
       reconcile();
       step(dt);
       draw();
@@ -529,11 +543,12 @@
   function applyState(state) {
     if (!state) return;
     cfg = state.settings;
+    pro = !!state.pro;
     localSeconds = state.effectiveSeconds;
     var wasActive = active;
     active = !!state.active;
     if (active && !wasActive) {
-      buildSprites();
+      buildSprites(currentPalette());
       ensureLayer();
     }
     if (!active && wasActive) removeLayer();
@@ -604,9 +619,9 @@
     mo.observe(document.documentElement, { childList: true });
 
     chrome.storage.onChanged.addListener(function (changes, area) {
-      if (area === 'local' && changes.settings) {
-        send({ type: 'hello' }).then(applyState);
-      }
+      var touched = (area === 'local' && changes.settings) ||
+        (area === 'sync' && changes.licenseKey); // 他の端末での Pro 有効化
+      if (touched) send({ type: 'hello' }).then(applyState);
     });
 
     send({ type: 'hello' }).then(function (state) {

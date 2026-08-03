@@ -50,6 +50,20 @@ WHAT IT DOES
 • Not a fan of bugs? Switch to the quiet mode, where the colour simply drains out of
   the page instead. Bugsy also respects your system "reduce motion" setting.
 
+BUGSY PRO
+
+Everything above is free and always will be. Bugsy Pro is $9, paid once, yours for
+good. No subscription and no account — the key works offline and forever. It unlocks:
+
+• Your own sites, beyond the eight built in
+• Recolouring the swarm
+• A breakdown of where your time actually went, per site and per day
+
+A Pro key is checked against a signature on your own machine, so activating it makes
+no network request and works offline. The key rides along with Chrome Sync, so it
+follows you to your other computers without retyping. Payment is handled outside the
+store.
+
 PRIVACY
 
 Bugsy has no server, no analytics and no account. It stores your settings and a
@@ -114,8 +128,13 @@ page the user has not explicitly approved through the Chrome permission prompt.
 
 ```
 Stores the user's own settings (which sites are enabled, timing thresholds, display
-options) and a per-site elapsed-time counter, both in local extension storage on the
-user's device. Nothing is synced or transmitted.
+options), a per-site elapsed-time counter, a per-site daily total that the optional
+stats view reads, and the user's Pro license key if they have one. All of it lives in
+local extension storage on the user's device and none of it is transmitted anywhere.
+The license key alone is additionally written to chrome.storage.sync, so that a user
+who has bought Pro does not have to retype the key on their other computers. Daily
+totals are pruned after 60 days and the settings page has a button that erases them
+on demand.
 ```
 
 **activeTab**
@@ -148,8 +167,9 @@ https://github.com/koki25ando/bugsy/blob/main/PRIVACY.md
   search. Can be switched to Public later.
 - Distribution: All regions
 - "This item contains ads": No
-- Trader status (EU DSA): **Non-trader** for a free personal extension. Declaring
-  trader means publishing your name, address and phone number on the listing page.
+- Trader status (EU DSA): **Trader**, because Bugsy Pro is sold. This publishes your
+  name, address and phone number on the listing page and adds a verification step, so
+  allow extra time before review.
 
 ---
 

@@ -11,12 +11,30 @@
      dev/ui.html          → 設定ページ
      dev/ui.html?popup    → ポップアップ */
   var STORE = {};
+  var SYNCED = {}; // storage.sync の代役。ライセンスキーだけが入る
+
+  var FAKE_STATS = {
+    days: [{ date: '2026-07-27', seconds: 1420 }, { date: '2026-08-02', seconds: 933 }],
+    sites: [
+      { host: 'x.com', seconds: 4820 },
+      { host: 'youtube.com', seconds: 3110 },
+      { host: 'reddit.com', seconds: 940 },
+      { host: 'news.ycombinator.com', seconds: 275 }
+    ],
+    todaySeconds: 933,
+    weekSeconds: 9145,
+    allTimeSeconds: 41200
+  };
 
   window.chrome = {
     storage: {
       local: {
         get: function (k) { return Promise.resolve(STORE[k] ? (function () { var o = {}; o[k] = STORE[k]; return o; })() : {}); },
         set: function (o) { for (var k in o) STORE[k] = o[k]; return Promise.resolve(); }
+      },
+      sync: {
+        get: function (k) { return Promise.resolve(SYNCED[k] === undefined ? {} : (function () { var o = {}; o[k] = SYNCED[k]; return o; })()); },
+        set: function (o) { for (var k in o) SYNCED[k] = o[k]; return Promise.resolve(); }
       },
       onChanged: { addListener: function () {} }
     },
@@ -25,6 +43,13 @@
       openOptionsPage: function () {},
       sendMessage: function (msg, cb) {
         var s = self.BUGSY.normalizeSettings(STORE.settings);
+
+        if (msg && (msg.type === 'stats' || msg.type === 'resetStats')) {
+          if (msg.type === 'resetStats') FAKE_STATS = { days: [], sites: [], todaySeconds: 0, weekSeconds: 0, allTimeSeconds: 0 };
+          setTimeout(function () { cb(FAKE_STATS); }, 0);
+          return;
+        }
+
         setTimeout(function () {
           cb({
             host: 'x.com',

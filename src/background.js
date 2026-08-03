@@ -3,9 +3,10 @@
    MV3 の SW は数十秒で寝るので setInterval では数えられない。
    代わりに content script から 1 秒ごとに届く tick を積算し、
    storage.session に書き戻して寝ても復元できるようにしている。 */
-importScripts('./common.js');
+importScripts('./common.js', './license.js');
 
 var B = self.BUGSY;
+var LICENSE = self.BUGSY_LICENSE;
 
 var STREAK_KEY = 'streaks'; // { host: { seconds, lastAt, counted } }
 var SNOOZE_KEY = 'snooze'; // { host: untilEpochMs }
@@ -98,7 +99,10 @@ function grantedOrigins(domains) {
 
 function syncCustomScripts() {
   return B.loadSettings().then(function (settings) {
-    return grantedOrigins(settings.customSites || []);
+    // 自前サイトは Pro 機能。ライセンスが切れたら登録も外す
+    return LICENSE.verify(settings.licenseKey).then(function (lic) {
+      return grantedOrigins(lic.valid ? (settings.customSites || []) : []);
+    });
   }).then(function (origins) {
     return chrome.scripting.getRegisteredContentScripts({ ids: [CUSTOM_SCRIPT_ID] })
       .catch(function () { return []; })
@@ -132,8 +136,104 @@ chrome.permissions.onAdded.addListener(syncCustomScripts);
 chrome.permissions.onRemoved.addListener(syncCustomScripts);
 chrome.runtime.onStartup.addListener(syncCustomScripts);
 chrome.storage.onChanged.addListener(function (changes, area) {
+  // sync 側はライセンスキー。他の端末で Pro を有効にした / 外したときに届く
   if (area === 'local' && changes.settings) syncCustomScripts();
+  if (area === 'sync' && changes.licenseKey) syncCustomScripts();
 });
+
+/* ---- 滞在時間の記録（Pro の統計画面が読む） ---------------------------
+   1 秒ごとの tick で storage に書くと書き込みが多すぎるので、
+   メモリに溜めて 10 秒ごとに流す。SW が落ちても失うのは最大 10 秒ぶん。 */
+
+var STATS_KEY = 'stats'; // { 'YYYY-MM-DD': { host: seconds } }
+var STATS_KEEP_DAYS = 60;
+
+var statsMem = null;
+var statsDirty = false;
+var lastStatsWrite = 0;
+
+var statsLoad = null;
+
+function loadStats() {
+  if (statsMem) return Promise.resolve(statsMem);
+  // 読み込み中の promise を共有する。毎秒の tick が同時に走ると、
+  // それぞれが空の統計を読んで互いの加算を踏み潰す
+  if (!statsLoad) {
+    statsLoad = chrome.storage.local.get(STATS_KEY).then(function (r) {
+      statsMem = (r && r[STATS_KEY]) || {};
+      statsLoad = null;
+      return statsMem;
+    });
+  }
+  return statsLoad;
+}
+
+function flushStats(force) {
+  if (!statsMem || !statsDirty) return;
+  var now = Date.now();
+  if (!force && now - lastStatsWrite < 10000) return;
+  lastStatsWrite = now;
+  statsDirty = false;
+
+  var days = Object.keys(statsMem).sort();
+  while (days.length > STATS_KEEP_DAYS) delete statsMem[days.shift()];
+
+  var patch = {};
+  patch[STATS_KEY] = statsMem;
+  chrome.storage.local.set(patch);
+}
+
+function bumpStats(host, delta) {
+  if (!(delta > 0)) return Promise.resolve();
+  return loadStats().then(function (st) {
+    var day = B.todayKey();
+    if (!st[day]) st[day] = {};
+    st[day][host] = (st[day][host] || 0) + delta;
+    statsDirty = true;
+    flushStats(false);
+  });
+}
+
+function statsSummary() {
+  return loadStats().then(function (st) {
+    flushStats(true);
+
+    var siteWeek = {};
+    var days = [];
+    var now = new Date();
+
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      var key = B.dateKey(d);
+      var row = st[key] || {};
+      var sum = 0;
+      for (var h in row) {
+        sum += row[h];
+        siteWeek[h] = (siteWeek[h] || 0) + row[h];
+      }
+      days.push({ date: key, seconds: Math.round(sum) });
+    }
+
+    var allTime = 0;
+    for (var k in st) {
+      for (var h2 in st[k]) allTime += st[k][h2];
+    }
+
+    var sites = Object.keys(siteWeek).map(function (host) {
+      return { host: host, seconds: Math.round(siteWeek[host]) };
+    }).sort(function (a, b) {
+      return b.seconds - a.seconds;
+    });
+
+    return {
+      days: days,
+      sites: sites,
+      todaySeconds: days[days.length - 1].seconds,
+      weekSeconds: days.reduce(function (a, d) { return a + d.seconds; }, 0),
+      allTimeSeconds: Math.round(allTime)
+    };
+  });
+}
 
 function isSnoozed(host) {
   var until = mem.snooze[host];
@@ -147,9 +247,15 @@ function isSnoozed(host) {
 }
 
 function buildState(host, delta) {
-  return B.loadSettings().then(function (settings) {
-    var targeted = !!B.matchesAny(host, B.activeDomains(settings));
+  var settings;
+  return B.loadSettings().then(function (s) {
+    settings = s;
+    return LICENSE.verify(s.licenseKey);
+  }).then(function (license) {
+    var pro = !!license.valid;
+    var targeted = !!B.matchesAny(host, B.activeDomains(settings, pro));
     var res = advance(host, targeted ? delta : 0, settings);
+    if (targeted && delta > 0) bumpStats(host, delta);
     var snoozedUntil = isSnoozed(host);
 
     var visitsP = Promise.resolve(0);
@@ -170,12 +276,14 @@ function buildState(host, delta) {
         boost = Math.min((visits - 1) * settings.visitBoostSeconds, cap);
       }
       var svc = B.serviceFor(host);
-      var custom = B.matchesAny(host, settings.customSites);
+      var custom = pro && B.matchesAny(host, settings.customSites);
       return {
         host: host,
         service: svc ? svc.label : (custom || null),
         builtIn: !!svc,
         supported: !!svc || !!custom,
+        pro: pro,
+        license: { valid: pro, subject: license.subject || null, reason: license.reason },
         targeted: targeted,
         active: settings.enabled && targeted && !snoozedUntil,
         snoozedUntil: snoozedUntil,
@@ -200,7 +308,9 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
       host = '';
     }
   }
-  if (!host) {
+  // 統計はサイトに紐づかないので、設定ページから host なしで飛んでくる
+  var hostless = msg.type === 'stats' || msg.type === 'resetStats';
+  if (!host && !hostless) {
     sendResponse({ active: false });
     return;
   }
@@ -225,6 +335,15 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
         delete mem.streaks[host];
         persist(true);
         return buildState(host, 0);
+
+      case 'stats':
+        return statsSummary();
+
+      case 'resetStats':
+        statsMem = {};
+        statsDirty = true;
+        flushStats(true);
+        return statsSummary();
 
       case 'toggleSite': {
         var svc = B.serviceFor(host);

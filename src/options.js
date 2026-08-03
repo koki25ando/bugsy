@@ -13,7 +13,160 @@
     ['boostSec', 'boostSecV', function (v) { return v + ' s'; }]
   ];
 
-  /* ---- ユーザーが自分で足すサイト -------------------------------------- */
+  /* ---- Pro ライセンス ---------------------------------------------------- */
+
+  var LICENSE = self.BUGSY_LICENSE;
+  var licenseKey = '';
+  var isPro = false;
+
+  var REASONS = {
+    malformed: 'That does not look like a Bugsy key.',
+    signature: 'That key is not valid.',
+    expired: 'That key has expired.',
+    payload: 'That key is not valid.'
+  };
+
+  var SWATCHES = ['#17171b', '#8b1e1e', '#1f5c3a', '#2b3f8c', '#6b3fa0', '#a05a13', '#c9c2b4'];
+
+  function buildSwatches() {
+    el('swatches').innerHTML = SWATCHES.map(function (c) {
+      return '<button type="button" data-color="' + c + '" style="background:' + c +
+        '" aria-label="' + c + '"></button>';
+    }).join('');
+  }
+
+  el('swatches').addEventListener('click', function (e) {
+    var c = e.target && e.target.getAttribute && e.target.getAttribute('data-color');
+    if (!c) return;
+    el('bugColor').value = c;
+    refresh();
+  });
+
+  function renderStats(s) {
+    if (!s) return;
+    el('statToday').textContent = B.formatDuration(s.todaySeconds);
+    el('statWeek').textContent = B.formatDuration(s.weekSeconds);
+    el('statAll').textContent = B.formatDuration(s.allTimeSeconds);
+
+    if (!s.sites.length) {
+      el('statSites').innerHTML =
+        '<tr><td colspan="2" class="empty">Nothing recorded in the last 7 days.</td></tr>';
+      return;
+    }
+    var top = s.sites[0].seconds || 1;
+    el('statSites').innerHTML = s.sites.map(function (site) {
+      var w = Math.max(2, Math.round((site.seconds / top) * 130));
+      return '<tr><td>' + site.host + '</td><td>' +
+        '<span class="bar" style="width:' + w + 'px"></span>' +
+        B.formatDuration(site.seconds) + '</td></tr>';
+    }).join('');
+  }
+
+  /* 無料版では数字そのものを出さない。opacity で薄くするだけだと
+     読めてしまい、課金する理由がなくなる。 */
+  function renderStatsLocked() {
+    el('statToday').textContent = '—';
+    el('statWeek').textContent = '—';
+    el('statAll').textContent = '—';
+    el('statSites').innerHTML =
+      '<tr><td colspan="2" class="empty">Bugsy is keeping count on this machine. ' +
+      'Unlock Pro to see it.</td></tr>';
+  }
+
+  function loadStats() {
+    if (!isPro) {
+      renderStatsLocked();
+      return Promise.resolve();
+    }
+    return new Promise(function (resolve) {
+      chrome.runtime.sendMessage({ type: 'stats' }, function (res) {
+        void chrome.runtime.lastError;
+        resolve(res);
+      });
+    }).then(renderStats);
+  }
+
+  el('resetStats').addEventListener('click', function () {
+    chrome.runtime.sendMessage({ type: 'resetStats' }, function (res) {
+      void chrome.runtime.lastError;
+      if (isPro) renderStats(res);
+    });
+  });
+
+  function buildPitch() {
+    el('proPrice').textContent = B.PRO_PRICE + ' — ' + B.PRO_TAGLINE;
+    el('proPitch').innerHTML = B.PRO_FEATURES.map(function (f) {
+      return '<li>' + f + '</li>';
+    }).join('');
+
+    // 買う先が決まるまでボタンは出さない。押せないボタンより無いほうがまし
+    if (B.BUY_URL) {
+      el('buy').href = B.BUY_URL;
+      el('buy').textContent = 'Get Bugsy Pro — ' + B.PRO_PRICE;
+    }
+  }
+
+  function renderPro(info) {
+    var box = el('proStatus');
+    if (isPro) {
+      box.className = 'pro-status active';
+      box.textContent = info && info.subject
+        ? 'Pro is active — licensed to ' + info.subject
+        : 'Pro is active';
+      el('licenseInput').value = licenseKey;
+      el('activate').textContent = 'Remove';
+    } else {
+      box.className = 'pro-status';
+      box.textContent = info && info.reason === 'expired'
+        ? 'That license has expired.'
+        : 'You are on the free version.';
+      el('activate').textContent = 'Activate';
+    }
+
+    // Pro になったら売り込みは引っ込める
+    el('proPitch').hidden = isPro;
+    el('haveKeyLabel').hidden = isPro;
+    el('buy').hidden = isPro || !B.BUY_URL;
+
+    loadStats();
+    el('customSection').classList.toggle('locked', !isPro);
+    el('statsSection').classList.toggle('locked', !isPro);
+    el('colorField').classList.toggle('locked', !isPro);
+  }
+
+  function applyLicense(key) {
+    return LICENSE.verify(key).then(function (info) {
+      isPro = !!info.valid;
+      licenseKey = isPro ? String(key).trim() : '';
+      renderPro(info);
+      return info;
+    });
+  }
+
+  el('activate').addEventListener('click', function () {
+    el('licenseErr').textContent = '';
+
+    if (isPro) {
+      licenseKey = '';
+      isPro = false;
+      el('licenseInput').value = '';
+      renderPro(null);
+      B.saveSettings({ licenseKey: '' });
+      return;
+    }
+
+    var typed = el('licenseInput').value.trim();
+    if (!typed) return;
+    applyLicense(typed).then(function (info) {
+      if (!info.valid) {
+        el('licenseErr').textContent = REASONS[info.reason] || 'That key is not valid.';
+        return;
+      }
+      B.saveSettings({ licenseKey: licenseKey });
+    });
+  });
+
+  /* ---- ユーザーが自分で足すサイト（Pro） -------------------------------- */
 
   var customSites = [];
 
@@ -136,6 +289,8 @@
       theme: el('theme').value,
       sites: readSites(),
       customSites: customSites.slice(),
+      licenseKey: licenseKey,
+      bugColor: el('bugColor').value,
       rampSeconds: Number(el('ramp').value),
       maxBugs: Number(el('maxBugs').value),
       awayResetSeconds: Number(el('away').value),
@@ -154,6 +309,7 @@
     writeSites(s.sites);
     customSites = (s.customSites || []).slice();
     renderCustom();
+    el('bugColor').value = s.bugColor;
     el('ramp').value = s.rampSeconds;
     el('maxBugs').value = s.maxBugs;
     el('away').value = s.awayResetSeconds;
@@ -205,5 +361,10 @@
   });
 
   buildSiteList();
-  B.loadSettings().then(writeForm);
+  buildSwatches();
+  buildPitch();
+  B.loadSettings().then(function (s) {
+    writeForm(s);
+    return applyLicense(s.licenseKey);
+  });
 })();
