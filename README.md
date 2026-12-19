@@ -1,5 +1,7 @@
 # Bugsy
 
+English | [日本語](README.ja.md)
+
 A Chrome extension (Manifest V3) that slowly fills social media with pixel-art bugs
 the longer you stay.
 
