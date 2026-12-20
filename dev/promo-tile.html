@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Small promo tile for the Chrome Web Store (440x280), cut from store/cover.png.
+     Captured by scripts/store-screenshots.sh. -->
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 440px; height: 280px; overflow: hidden; }
+  body { background: url(../store/cover.png) center / auto 280px no-repeat; position: relative;
+         font-family: -apple-system, "Segoe UI", sans-serif; }
+  .tag { position: absolute; left: 0; right: 0; top: 158px;
+         padding: 6px 0; text-align: center; white-space: nowrap;
+         font-weight: 700; font-size: 15px; line-height: 1.3; color: #4a4a4a; }
+</style>
+<div class="tag" id="tag">It doesn't block social media.<br>It just makes staying unpleasant.</div>
+<script>
+  // Match the cover's own background so the band covering its one-line tagline is invisible.
+  var img = new Image();
+  img.onload = function () {
+    var c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    var x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    var p = x.getImageData(900, 330, 1, 1).data;
+    var bg = 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')';
+    document.body.style.backgroundColor = bg;
+    document.getElementById('tag').style.background = bg;
+  };
+  img.src = '../store/cover.png';
+</script>

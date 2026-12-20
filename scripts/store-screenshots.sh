@@ -25,4 +25,7 @@ node scripts/cdp-shot.js "$DEBUG" "http://localhost:$PORT/dev/store-shot.html?t=
 node scripts/cdp-shot.js "$DEBUG" "http://localhost:$PORT/dev/ui.html" \
   store/screenshots/store-02-settings.png 3000
 
-echo "wrote store/screenshots/store-01-feed.png and store-02-settings.png"
+node scripts/cdp-shot.js "$DEBUG" "http://localhost:$PORT/dev/promo-tile.html" \
+  store/screenshots/store-promo-small.png 2000 440 280
+
+echo "wrote store/screenshots/store-01-feed.png and store-02-settings.png and store-promo-small.png"
