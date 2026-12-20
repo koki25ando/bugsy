@@ -1,5 +1,7 @@
 # Bugsy
 
+![Bugsy: SNS をブロックはしない。ただ、居続けるのを不快にするだけ](store/cover.png)
+
 [English](README.md) | 日本語
 
 SNS に長く居座るほど、ページがじわじわとピクセルアートの虫で埋まっていく Chrome 拡張機能（Manifest V3）です。
