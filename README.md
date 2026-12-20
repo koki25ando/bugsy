@@ -88,6 +88,7 @@ cannot survive the resize and reappear.
 | `scripts/make-screenshot.py` | Converts a raw capture to the store's 1280x800 |
 | `scripts/store-screenshots.sh` | Regenerates the store screenshots (uses `scripts/cdp-shot.js`) |
 | `store/listing.md` | Everything to paste into the store dashboard |
+| `store/kofi-gallery/` | The six 1200x1200 images on the Ko-fi gallery |
 
 Adding a **built-in** site means editing three places in step: `host_permissions` and
 `content_scripts.matches` in `manifest.json`, and `SUPPORTED` in `src/common.js`. Miss
