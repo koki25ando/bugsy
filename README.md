@@ -169,6 +169,7 @@ extension the content script is in an isolated world, so no page can set that fl
 Bugsy is free and stays free. If you would like to help keep it going:
 
 - [Ko-fi](https://ko-fi.com/koki25ando) — a one-off coffee, no account needed
+- [GitHub Sponsors](https://github.com/sponsors/koki25ando) — if you are on GitHub, one-off or monthly
 
 ## License
 
