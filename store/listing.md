@@ -21,11 +21,15 @@ The longer you linger on social media, the more pixel bugs crawl over the page. 
 
 ### Detailed description
 
+Do not list the built-in sites by name here. The first submission was rejected as
+"Keyword Spam" (Yellow Argon) for exactly that sentence; the full list already
+appears in the permission justification and on the settings page.
+
 ```
 Bugsy does not block anything. It just makes staying unpleasant.
 
-Open X, YouTube, Instagram, TikTok, Facebook, Reddit, Threads or LinkedIn and a single
-pixel-art beetle is already there, wandering across the page. A minute later there are
+Open your social media feed and a single pixel-art beetle is already there,
+wandering across the page. A minute later there are
 six. Five minutes in, a hundred of them are crawling over the thing you were reading.
 
 The idea is friction, not force. A blocker is something you switch off in a moment of
@@ -37,7 +41,8 @@ WHAT IT DOES
 
 • The swarm grows the whole time you stay. One bug the moment you arrive, a hundred
   after five minutes. Both the speed and the maximum are yours to set.
-• Add your own sites. The eight above are built in. Anything else you add asks for
+• Add your own sites. Eight popular social sites are built in, and you can switch each
+  one off. Anything else you add asks for
   Chrome's own permission first, and removing it hands that permission straight back.
 • You can squash them. A click that lands on a bug kills it and never reaches the page
   underneath. But two more hatch from the corpse, so fighting the swarm makes it worse.
@@ -61,7 +66,7 @@ PRIVACY
 
 Bugsy has no server, no analytics and no account. It stores your settings and a
 per-site timer in your own browser and sends nothing anywhere. Out of the box it can
-only see the eight social sites listed above, and any site you add yourself goes
+only see the eight built-in social sites, and any site you add yourself goes
 through Chrome's own permission prompt first.
 ```
 
