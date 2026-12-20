@@ -120,6 +120,7 @@ __bugsy()   // 内部状態を確認する
 Bugsy は無料で、これからも無料です。続けていくのを応援してもらえる場合は:
 
 - [Ko-fi](https://ko-fi.com/koki25ando) — 1 回きりのコーヒー代。アカウントは不要です
+- [GitHub Sponsors](https://github.com/sponsors/koki25ando) — GitHub アカウントがあれば、1 回きりでも毎月でも
 
 ## ライセンス
 
