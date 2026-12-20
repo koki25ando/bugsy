@@ -72,6 +72,7 @@ python3 scripts/make-screenshot.py raw.png store/screenshots/01-feed.png \
 | `scripts/make-screenshot.py` | 撮影した画像をストア用の 1280x800 に変換する |
 | `scripts/store-screenshots.sh` | ストア用スクリーンショットを撮り直す（`scripts/cdp-shot.js` を使う） |
 | `store/listing.md` | ストアのダッシュボードに貼り付ける文言一式 |
+| `store/kofi-gallery/` | Ko-fi のギャラリーに載せている 1200x1200 の画像6枚 |
 
 **組み込み**サイトを追加するときは、`manifest.json` の `host_permissions` と `content_scripts.matches`、そして `src/common.js` の `SUPPORTED` の 3 箇所を揃えて編集します。1 つでも漏れると、設定ページには表示されるのにそのサイトでは何も起きない、という状態になります。（ユーザーが自分で追加するサイトには、この作業は不要です。）
 
