@@ -83,8 +83,10 @@ cannot survive the resize and reappear.
 | `src/popup.html` / `popup.js` | Toolbar popup |
 | `dev/preview.html` | Exercises the bug simulation without loading the extension |
 | `dev/ui.html` | Renders the settings page and popup without loading the extension |
+| `dev/store-shot.html` | Made-up feed the store screenshot is taken on |
 | `scripts/build.sh` | Builds the store zip |
 | `scripts/make-screenshot.py` | Converts a raw capture to the store's 1280x800 |
+| `scripts/store-screenshots.sh` | Regenerates the store screenshots (uses `scripts/cdp-shot.js`) |
 | `store/listing.md` | Everything to paste into the store dashboard |
 
 Adding a **built-in** site means editing three places in step: `host_permissions` and

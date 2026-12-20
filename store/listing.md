@@ -153,14 +153,14 @@ https://github.com/koki25ando/bugsy/blob/main/PRIVACY.md
 
 ## Distribution tab
 
-- Visibility: **Unlisted** — installable by anyone with the link, invisible to store
-  search. Can be switched to Public later.
+- Visibility: **Public** — listed in store search from day one.
 - Distribution: All regions
 - "This item contains ads": No
-- Trader status (EU DSA): nothing is sold through the extension, which points towards
-  **Non-trader**. Optional donations through Ko-fi may still count as commercial
-  activity, so read the dashboard's own explanation before choosing. Trader publishes
-  your name, address and phone number on the listing page.
+- Trader status (EU DSA): **Non-trader**. Bugsy is a free hobby project: nothing is
+  sold, there are no ads, and the optional Ko-fi / GitHub Sponsors donations are
+  voluntary tips that unlock nothing. If Bugsy ever starts charging money or becomes
+  part of a business, switch to Trader (that publishes a legal name, address and
+  SMS-capable phone number on the listing page).
 
 ---
 
@@ -173,21 +173,22 @@ https://github.com/koki25ando/bugsy/blob/main/PRIVACY.md
 | Small promo tile | 440x280 PNG | Optional |
 | Marquee promo tile | 1400x560 PNG | Optional |
 
-Screenshots are far more convincing taken from a real browser with the extension
-actually installed than from any mockup — and nobody else can take them, since they
-need a logged-in session.
+Upload these, in this order:
 
-1. Load the extension and open a watched site (X or YouTube)
-2. Open DevTools, switch on the device toolbar (Cmd+Shift+M) and set the size to
-   `1280 x 800`
-3. Wait for the swarm to build. Roughly 6 bugs at one minute, 20 at two, 40 at three
-4. Run `Capture screenshot` from the DevTools command palette (Cmd+Shift+P)
+1. `store/screenshots/store-01-feed.png` — a feed with about 50 bugs on it
+2. `store/screenshots/store-02-settings.png` — the settings page
 
-Three worth having:
+Both are exactly 1280x800 and contain no real accounts, people or posts. The feed is a
+made-up page (`dev/store-shot.html`) with the real content script drawing the bugs on
+top of it, so what you see is how the extension actually renders. To regenerate them
+after a UI change:
 
-- The feed with 20–30 bugs on it. This is the one that matters — make it the first
-- The full settings page
-- The popup, open
+```bash
+./scripts/store-screenshots.sh
+```
+
+`store/screenshots/01-feed.png` is a capture from a real X session. It is used by the
+README only; do not upload it, since it shows other people's posts and faces.
 
 Anything captured at a different size can be converted:
 

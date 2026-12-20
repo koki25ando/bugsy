@@ -67,8 +67,10 @@ python3 scripts/make-screenshot.py raw.png store/screenshots/01-feed.png \
 | `src/popup.html` / `popup.js` | ツールバーのポップアップ |
 | `dev/preview.html` | 拡張機能を読み込まずに虫のシミュレーションを動かす |
 | `dev/ui.html` | 拡張機能を読み込まずに設定ページとポップアップを表示する |
+| `dev/store-shot.html` | ストア用スクリーンショットを撮る架空のフィード |
 | `scripts/build.sh` | ストア用 zip をビルドする |
 | `scripts/make-screenshot.py` | 撮影した画像をストア用の 1280x800 に変換する |
+| `scripts/store-screenshots.sh` | ストア用スクリーンショットを撮り直す（`scripts/cdp-shot.js` を使う） |
 | `store/listing.md` | ストアのダッシュボードに貼り付ける文言一式 |
 
 **組み込み**サイトを追加するときは、`manifest.json` の `host_permissions` と `content_scripts.matches`、そして `src/common.js` の `SUPPORTED` の 3 箇所を揃えて編集します。1 つでも漏れると、設定ページには表示されるのにそのサイトでは何も起きない、という状態になります。（ユーザーが自分で追加するサイトには、この作業は不要です。）
