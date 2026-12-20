@@ -42,13 +42,6 @@
   .custom span { flex: 1; }
   .custom button { padding: 3px 10px; font-size: 12px; }
   .empty { font-size: 13px; opacity: .5; padding: 6px 0; }
-  .pro-tag { font-size: 11px; font-weight: 600; letter-spacing: .04em; vertical-align: 2px;
-             padding: 2px 7px; border-radius: 999px; margin-left: 6px;
-             background: color-mix(in srgb, #d84a2f 18%, transparent); color: #d84a2f; }
-  .pro-status { font-size: 13px; padding: 9px 12px; border-radius: 8px; margin-bottom: 4px;
-                background: color-mix(in srgb, CanvasText 7%, transparent); }
-  .pro-status.active { background: color-mix(in srgb, #2e9e6b 16%, transparent); }
-  .locked { opacity: .45; pointer-events: none; }
   .colorrow { display: flex; align-items: center; gap: 12px; }
   .colorrow input[type=color] { width: 46px; height: 32px; padding: 0; border-radius: 7px;
     border: 1px solid color-mix(in srgb, CanvasText 22%, transparent); background: transparent; cursor: pointer; }
@@ -60,14 +53,10 @@
   .metric span { display: block; font-size: 12px; opacity: .6; }
   .metric b { font-size: 18px; font-variant-numeric: tabular-nums; }
   #statSites td:first-child { font-size: 13px; }
-  .price { font-size: 12px; font-weight: 500; opacity: .55; margin-left: 6px; letter-spacing: 0; }
-  .pro-pitch { margin: 12px 0 14px; padding: 0; list-style: none; }
-  .pro-pitch li { font-size: 13px; padding: 3px 0 3px 20px; position: relative; }
-  .pro-pitch li::before { content: ""; position: absolute; left: 4px; top: 11px;
-    width: 5px; height: 5px; border-radius: 50%; background: #d84a2f; }
-  a.buy { display: inline-block; text-decoration: none; padding: 9px 20px; font-size: 13px;
-    border-radius: 7px; background: #d84a2f; color: #fff; margin-bottom: 18px; }
-  a.buy:hover { background: #c03e26; }
+  .support p { font-size: 13px; margin: 0 0 14px; }
+  a.donate { display: inline-block; text-decoration: none; padding: 9px 20px; font-size: 13px;
+    border-radius: 7px; background: #d84a2f; color: #fff; }
+  a.donate:hover { background: #c03e26; }
   button.small { padding: 5px 12px; font-size: 12px; margin-top: 12px; }
   .val { float: right; font-variant-numeric: tabular-nums; opacity: .7; font-size: 12px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
@@ -106,7 +95,7 @@
       <p class="hint">If bugs make your skin crawl in the wrong way, use the color-draining mode instead.</p>
     </div>
     <div class="field" id="colorField">
-      <label for="bugColor">Bug colour <span class="pro-tag">Pro</span></label>
+      <label for="bugColor">Bug colour</label>
       <div class="colorrow">
         <input type="color" id="bugColor" />
         <div class="swatches" id="swatches"></div>
@@ -117,7 +106,7 @@
   </section>
 
   <section id="statsSection">
-    <h2>Where your time went <span class="pro-tag">Pro</span></h2>
+    <h2>Where your time went</h2>
     <div class="metrics">
       <div class="metric"><span>Today</span><b id="statToday">—</b></div>
       <div class="metric"><span>Last 7 days</span><b id="statWeek">—</b></div>
@@ -135,27 +124,8 @@
     <p class="hint">Subdomains are covered automatically, so youtube.com also means m.youtube.com.</p>
   </section>
 
-  <section>
-    <h2>Bugsy Pro <span class="price" id="proPrice"></span></h2>
-    <div id="proStatus" class="pro-status">Checking…</div>
-
-    <ul class="pro-pitch" id="proPitch"></ul>
-    <a id="buy" class="buy" target="_blank" rel="noopener" hidden>Get Bugsy Pro</a>
-
-    <p class="hint" id="haveKeyLabel">Already bought it? Paste your key.</p>
-    <div class="addrow" id="licenseRow">
-      <input type="text" id="licenseInput" placeholder="BUGSY-…" spellcheck="false" autocomplete="off" />
-      <button id="activate">Activate</button>
-    </div>
-    <p class="err" id="licenseErr"></p>
-    <p class="hint">The key is checked against a signature on this machine, so activating
-      it makes no network request and works offline. It also rides along with Chrome Sync,
-      so your other computers pick it up on their own. Keep the email — that key is your
-      receipt, and pasting it again restores Pro after any reinstall.</p>
-  </section>
-
   <section id="customSection">
-    <h2>Your own sites <span class="pro-tag">Pro</span></h2>
+    <h2>Your own sites</h2>
     <div id="customList"></div>
     <div class="addrow">
       <input type="text" id="customInput" placeholder="news.ycombinator.com" spellcheck="false" autocomplete="off" />
@@ -227,6 +197,14 @@
     </div>
   </section>
 
+  <section class="support">
+    <h2>Support Bugsy</h2>
+    <p>Bugsy is free, with every feature included, no ads and no tracking. If it has given
+      you back some time, a coffee helps keep it going.</p>
+    <a id="donate" class="donate" target="_blank" rel="noopener">Buy me a coffee on Ko-fi</a>
+    <p class="hint">Opens Ko-fi in a new tab. Bugsy itself still sends nothing anywhere.</p>
+  </section>
+
   <footer>
     <button id="save">Save</button>
     <button id="restore">Reset to defaults</button>
@@ -234,7 +212,6 @@
   </footer>
 
   <script src="common.js"></script>
-  <script src="license.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bugsy",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The longer you linger on social media, the more pixel bugs crawl over the page. You can squash them. They multiply.",
   "permissions": ["storage", "activeTab", "scripting"],
   "optional_host_permissions": ["*://*/*"],

@@ -116,4 +116,5 @@
   el('opts').addEventListener('click', function () {
     chrome.runtime.openOptionsPage();
   });
+  el('donate').href = B.DONATE_URL;
 })();

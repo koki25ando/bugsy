@@ -11,7 +11,6 @@
      dev/ui.html          → 設定ページ
      dev/ui.html?popup    → ポップアップ */
   var STORE = {};
-  var SYNCED = {}; // storage.sync の代役。ライセンスキーだけが入る
 
   var FAKE_STATS = {
     days: [{ date: '2026-07-27', seconds: 1420 }, { date: '2026-08-02', seconds: 933 }],
@@ -31,10 +30,6 @@
       local: {
         get: function (k) { return Promise.resolve(STORE[k] ? (function () { var o = {}; o[k] = STORE[k]; return o; })() : {}); },
         set: function (o) { for (var k in o) STORE[k] = o[k]; return Promise.resolve(); }
-      },
-      sync: {
-        get: function (k) { return Promise.resolve(SYNCED[k] === undefined ? {} : (function () { var o = {}; o[k] = SYNCED[k]; return o; })()); },
-        set: function (o) { for (var k in o) SYNCED[k] = o[k]; return Promise.resolve(); }
       },
       onChanged: { addListener: function () {} }
     },

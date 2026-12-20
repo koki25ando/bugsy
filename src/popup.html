@@ -27,6 +27,9 @@
   .row { display: flex; gap: 7px; }
   .row button { margin-top: 7px; }
   .note { font-size: 11px; opacity: .55; margin: 10px 0 0; }
+  .donate { display: block; text-align: center; font-size: 11px; margin-top: 12px;
+            color: inherit; opacity: .55; text-decoration: none; }
+  .donate:hover { opacity: .9; text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -45,6 +48,7 @@
   </div>
   <button id="opts">Settings</button>
   <p class="note" id="note"></p>
+  <a class="donate" id="donate" target="_blank" rel="noopener">Enjoying Bugsy? Buy me a coffee ☕</a>
 
   <script src="common.js"></script>
   <script src="popup.js"></script>

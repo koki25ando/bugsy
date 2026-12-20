@@ -40,7 +40,6 @@
   var splatSprites = null;
   var spriteMeta = [];
   var spriteKey = null; // 焼き込んだ色。変わったらスプライトを作り直す
-  var pro = false;
 
   /* ---------------------------------------------------------------- sprite */
 
@@ -163,9 +162,8 @@
     }
   }
 
-  /** 虫の色は Pro 機能。無料版は常に既定色 */
   function currentPalette() {
-    return B.bugPalette(pro && cfg ? cfg.bugColor : B.DEFAULTS.bugColor);
+    return B.bugPalette(cfg ? cfg.bugColor : B.DEFAULTS.bugColor);
   }
 
   /* ----------------------------------------------------------------- layer */
@@ -543,7 +541,6 @@
   function applyState(state) {
     if (!state) return;
     cfg = state.settings;
-    pro = !!state.pro;
     localSeconds = state.effectiveSeconds;
     var wasActive = active;
     active = !!state.active;
@@ -619,9 +616,7 @@
     mo.observe(document.documentElement, { childList: true });
 
     chrome.storage.onChanged.addListener(function (changes, area) {
-      var touched = (area === 'local' && changes.settings) ||
-        (area === 'sync' && changes.licenseKey); // 他の端末での Pro 有効化
-      if (touched) send({ type: 'hello' }).then(applyState);
+      if (area === 'local' && changes.settings) send({ type: 'hello' }).then(applyState);
     });
 
     send({ type: 'hello' }).then(function (state) {
