@@ -4,7 +4,7 @@
 
 English | [日本語](README.ja.md)
 
-A Chrome extension (Manifest V3) that slowly fills social media with pixel-art bugs
+A Chrome extension (Manifest V3, [available on the Chrome Web Store](https://chromewebstore.google.com/detail/gbnomkgomelchbkogcidafkkehonhmlo)) that slowly fills social media with pixel-art bugs
 the longer you stay.
 
 ![Five minutes into a scroll session on X](store/screenshots/01-feed.png)
@@ -39,6 +39,10 @@ triggers Chrome's own permission prompt for that single origin via
 `optional_host_permissions`, and once granted the content script is registered with
 `chrome.scripting.registerContentScripts`. Removing the site calls
 `chrome.permissions.remove` and hands the access straight back.
+
+## Install
+
+Get Bugsy from the [Chrome Web Store](https://chromewebstore.google.com/detail/gbnomkgomelchbkogcidafkkehonhmlo).
 
 ## Installing for development
 
