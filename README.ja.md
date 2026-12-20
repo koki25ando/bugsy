@@ -4,7 +4,7 @@
 
 [English](README.md) | 日本語
 
-SNS に長く居座るほど、ページがじわじわとピクセルアートの虫で埋まっていく Chrome 拡張機能（Manifest V3）です。
+SNS に長く居座るほど、ページがじわじわとピクセルアートの虫で埋まっていく Chrome 拡張機能（Manifest V3）で、[Chrome ウェブストアで公開中](https://chromewebstore.google.com/detail/gbnomkgomelchbkogcidafkkehonhmlo)です。
 
 ![X をスクロールして 5 分経ったところ](store/screenshots/01-feed.png)
 
@@ -29,6 +29,10 @@ X (Twitter) / YouTube / Instagram / TikTok / Facebook / Reddit / Threads / Linke
 manifest の `host_permissions` はこれらに限定しているので、Bugsy をインストールしても「すべてのウェブサイト上にある自分のデータの読み取りと変更」という警告は出ません。
 
 それ以外のサイトは、設定ページの「Your own sites」から追加できます。追加すると `optional_host_permissions` 経由でそのオリジン 1 つだけについて Chrome 自身の権限ダイアログが表示され、許可されると `chrome.scripting.registerContentScripts` で content script が登録されます。サイトを削除すると `chrome.permissions.remove` を呼び、権限をそのまま返却します。
+
+## インストール
+
+[Chrome ウェブストア](https://chromewebstore.google.com/detail/gbnomkgomelchbkogcidafkkehonhmlo)からインストールできます。
 
 ## 開発用にインストールする
 
