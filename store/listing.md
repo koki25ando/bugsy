@@ -180,7 +180,7 @@ need a logged-in session.
 1. Load the extension and open a watched site (X or YouTube)
 2. Open DevTools, switch on the device toolbar (Cmd+Shift+M) and set the size to
    `1280 x 800`
-3. Wait for the swarm to build. Roughly 4 bugs at one minute, 16 at two, 40 at three
+3. Wait for the swarm to build. Roughly 6 bugs at one minute, 20 at two, 40 at three
 4. Run `Capture screenshot` from the DevTools command palette (Cmd+Shift+P)
 
 Three worth having:
