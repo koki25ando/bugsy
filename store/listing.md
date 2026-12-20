@@ -153,10 +153,15 @@ https://github.com/koki25ando/bugsy/blob/main/PRIVACY.md
 
 ## Distribution tab
 
+Before the first submission the account also needs a **verified contact email**
+(Settings → Contact email, then click the link in the verification mail). Without it
+"Submit for review" stays disabled.
+
 - Visibility: **Public** — listed in store search from day one.
 - Distribution: All regions
 - "This item contains ads": No
-- Trader status (EU DSA): **Non-trader**. Bugsy is a free hobby project: nothing is
+- Trader status (EU DSA): **Non-trader**. This is set once for the whole account
+  under Settings, not on the item's Distribution tab. Bugsy is a free hobby project: nothing is
   sold, there are no ads, and the optional Ko-fi / GitHub Sponsors donations are
   voluntary tips that unlock nothing. If Bugsy ever starts charging money or becomes
   part of a business, switch to Trader (that publishes a legal name, address and
@@ -170,10 +175,13 @@ https://github.com/koki25ando/bugsy/blob/main/PRIVACY.md
 |---|---|---|
 | Store icon | 128x128 PNG | Yes — `icons/icon128.png` |
 | Screenshot | 1280x800 PNG | At least 1, at most 5 |
-| Small promo tile | 440x280 PNG | Optional |
+| Small promo tile | 440x280 PNG | Yes — `store/screenshots/store-promo-small.png` |
 | Marquee promo tile | 1400x560 PNG | Optional |
 
-Upload these, in this order:
+The small promo tile is required even though the table on older docs calls it
+optional. It is cut from `store/cover.png` by `dev/promo-tile.html`.
+
+Screenshots — upload these, in this order:
 
 1. `store/screenshots/store-01-feed.png` — a feed with about 50 bugs on it
 2. `store/screenshots/store-02-settings.png` — the settings page
