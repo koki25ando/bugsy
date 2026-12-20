@@ -19,13 +19,11 @@ It does not block anything. It just makes staying unpleasant.
 - Coming back the same day does not reset it — repeat visits start further along
 - A quiet mode drains the colour out of the page instead, for people who would rather
   not look at bugs
+- Add sites of your own beyond the eight built in, recolour the swarm, and see a
+  per-site breakdown of where your time went
 
-Bugsy Pro is $9 paid once — no subscription, no account. It adds sites of your own
-beyond the eight built in,
-recolouring the swarm, and a per-site breakdown of where your time went. Keys are
-signed offline and verified against a public key baked into the extension, so
-activating Pro makes no network request either. The key is kept in
-`chrome.storage.sync`, so it follows the Chrome profile to other machines.
+Every feature is free. There is no paid tier, no account and no tracking. If Bugsy
+gives you back some time, you can [support it on Ko-fi](https://ko-fi.com/koki25ando).
 
 The UI is in English. Eight services are supported out of the box:
 
@@ -77,7 +75,6 @@ cannot survive the resize and reappear.
 |---|---|
 | `manifest.json` | MV3 definition. Built-in sites live here *and* in `common.js` |
 | `src/common.js` | Supported services, default settings, shared helpers |
-| `src/license.js` | Offline ECDSA verification of Pro license keys |
 | `src/background.js` | Service worker. The single owner of per-site elapsed time |
 | `src/content.js` | Draws every bug onto one canvas in a closed shadow root |
 | `src/options.html` / `options.js` | Settings page |
@@ -86,37 +83,12 @@ cannot survive the resize and reappear.
 | `dev/ui.html` | Renders the settings page and popup without loading the extension |
 | `scripts/build.sh` | Builds the store zip |
 | `scripts/make-screenshot.py` | Converts a raw capture to the store's 1280x800 |
-| `scripts/license.py` | Creates the signing keypair and issues Pro keys |
 | `store/listing.md` | Everything to paste into the store dashboard |
 
 Adding a **built-in** site means editing three places in step: `host_permissions` and
 `content_scripts.matches` in `manifest.json`, and `SUPPORTED` in `src/common.js`. Miss
 one and the site shows up in the settings page but nothing ever happens on it. (Sites
 users add themselves need none of this.)
-
-## Licensing
-
-Pro keys are ECDSA P-256 signatures over a tiny JSON payload, verified with WebCrypto
-against a public key compiled into `src/license.js`. There is no license server and no
-call home; a key works on a plane.
-
-```bash
-python3 scripts/license.py keygen              # once, ever
-python3 scripts/license.py issue buyer@example.com
-python3 scripts/license.py check BUGSY-...
-```
-
-The private key lands in `.keys/`, which is git-ignored. **Back it up.** The matching
-public key is baked into every copy of the extension already installed, so losing the
-private key means never being able to issue a working key again.
-
-There is no account and no device limit. The key string *is* the entitlement, so a
-buyer who uninstalls and reinstalls simply pastes it again — the copy in their inbox is
-the receipt. Everything except the key stays in `chrome.storage.local`; the key goes to
-`chrome.storage.sync` as well so it reaches the user's other machines on its own.
-
-This is a gate in code the user can read and edit. It is not piracy-proof and is not
-trying to be — it exists so that people who want to pay have a way to.
 
 ## Design notes
 
@@ -191,6 +163,12 @@ __bugsy()   // inspect internal state
 
 `__bugsy()` only exists when the preview page has set `BUGSY_PREVIEW`. Running as a real
 extension the content script is in an isolated world, so no page can set that flag.
+
+## Support
+
+Bugsy is free and stays free. If you would like to help keep it going:
+
+- [Ko-fi](https://ko-fi.com/koki25ando) — a one-off coffee, no account needed
 
 ## License
 

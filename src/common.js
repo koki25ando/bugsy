@@ -22,18 +22,9 @@
     return acc.concat(s.domains);
   }, []);
 
-  /* Pro の売り方。値段を変えるときはここだけ直せば設定画面の表示も揃う。
-     BUY_URL が空のあいだは購入ボタンを出さない（リンク先が無いボタンを
-     押させないため）。Stripe の Payment Link を作ったらここに貼る。 */
-  var PRO_PRICE = '$9';
-  var PRO_TAGLINE = 'one-off, yours forever';
-  var BUY_URL = 'https://buy.stripe.com/7sY5kF1OF57EcE7cScdIA00';
-
-  var PRO_FEATURES = [
-    'Watch sites of your own, beyond the eight built in',
-    'Recolour the swarm',
-    'See where your time actually went, per site and per day'
-  ];
+  /* 全機能が無料。続けるための寄付だけを受け付ける。
+     設定画面とポップアップの寄付リンクはここを読む。 */
+  var DONATE_URL = 'https://ko-fi.com/koki25ando';
 
   var DEFAULTS = {
     enabled: true,
@@ -42,14 +33,11 @@
     sites: ALL_DOMAINS.slice(),
 
     // ユーザーが自分で足したドメイン。追加時に optional_host_permissions を
-    // 個別に要求し、content script を動的登録する（Pro 機能）
+    // 個別に要求し、content script を動的登録する
     customSites: [],
 
-    // 虫の色（Pro）。無料版は常にこの既定値
+    // 虫の色
     bugColor: '#17171b',
-
-    // Pro ライセンスキー。空なら無料版。検証は src/license.js
-    licenseKey: '',
 
     theme: 'bugs', // 'bugs' | 'grayscale' | 'both'
 
@@ -166,11 +154,9 @@
     return '*://*.' + domain + '/*';
   }
 
-  /** 今 Bugsy が見ているドメイン。自前サイトは Pro でだけ効く */
-  function activeDomains(settings, pro) {
-    var out = (settings.sites || []).slice();
-    if (pro) out = out.concat(settings.customSites || []);
-    return out;
+  /** 今 Bugsy が見ているドメイン（組み込み + ユーザーが足したもの） */
+  function activeDomains(settings) {
+    return (settings.sites || []).concat(settings.customSites || []);
   }
 
   function normalizeSettings(raw) {
@@ -194,50 +180,22 @@
     out.awayResetSeconds = clamp(Number(out.awayResetSeconds) || 0, 3, 600);
     out.squashSpawns = clamp(Math.round(Number(out.squashSpawns) || 0), 0, 6);
     out.visitBoostSeconds = clamp(Number(out.visitBoostSeconds) || 0, 0, 600);
-    out.licenseKey = String(out.licenseKey || '').trim();
     if (!HEX.test(String(out.bugColor || ''))) out.bugColor = DEFAULTS.bugColor;
     return out;
   }
 
-  /* 設定は storage.local だが、ライセンスキーだけは storage.sync にも置く。
-     同じ Chrome プロフィールの他の端末でも貼り直さずに Pro になるように。
-     sync 側を正とし、取れなければ local の値にフォールバックする。 */
-
-  function syncGet() {
-    try {
-      return chrome.storage.sync.get('licenseKey').catch(function () { return {}; });
-    } catch (e) {
-      return Promise.resolve({});
-    }
-  }
-
-  function syncSet(key) {
-    try {
-      return chrome.storage.sync.set({ licenseKey: key }).catch(function () {});
-    } catch (e) {
-      return Promise.resolve();
-    }
-  }
+  /* 設定はすべて storage.local。どこにも同期しない。 */
 
   function loadSettings() {
-    return Promise.all([
-      chrome.storage.local.get('settings'),
-      syncGet()
-    ]).then(function (r) {
-      var out = normalizeSettings(r[0] && r[0].settings);
-      var synced = r[1] && r[1].licenseKey;
-      if (typeof synced === 'string') out.licenseKey = synced.trim();
-      return out;
+    return chrome.storage.local.get('settings').then(function (r) {
+      return normalizeSettings(r && r.settings);
     });
   }
 
   function saveSettings(patch) {
     return loadSettings().then(function (cur) {
       var next = normalizeSettings(Object.assign({}, cur, patch));
-      return Promise.all([
-        chrome.storage.local.set({ settings: next }),
-        syncSet(next.licenseKey)
-      ]).then(function () {
+      return chrome.storage.local.set({ settings: next }).then(function () {
         return next;
       });
     });
@@ -277,10 +235,7 @@
     DEFAULTS: DEFAULTS,
     SUPPORTED: SUPPORTED,
     ALL_DOMAINS: ALL_DOMAINS,
-    PRO_PRICE: PRO_PRICE,
-    PRO_TAGLINE: PRO_TAGLINE,
-    PRO_FEATURES: PRO_FEATURES,
-    BUY_URL: BUY_URL,
+    DONATE_URL: DONATE_URL,
     serviceFor: serviceFor,
     cleanDomain: cleanDomain,
     isDomain: isDomain,

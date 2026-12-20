@@ -13,19 +13,6 @@
     ['boostSec', 'boostSecV', function (v) { return v + ' s'; }]
   ];
 
-  /* ---- Pro ライセンス ---------------------------------------------------- */
-
-  var LICENSE = self.BUGSY_LICENSE;
-  var licenseKey = '';
-  var isPro = false;
-
-  var REASONS = {
-    malformed: 'That does not look like a Bugsy key.',
-    signature: 'That key is not valid.',
-    expired: 'That key has expired.',
-    payload: 'That key is not valid.'
-  };
-
   var SWATCHES = ['#17171b', '#8b1e1e', '#1f5c3a', '#2b3f8c', '#6b3fa0', '#a05a13', '#c9c2b4'];
 
   function buildSwatches() {
@@ -62,22 +49,7 @@
     }).join('');
   }
 
-  /* 無料版では数字そのものを出さない。opacity で薄くするだけだと
-     読めてしまい、課金する理由がなくなる。 */
-  function renderStatsLocked() {
-    el('statToday').textContent = '—';
-    el('statWeek').textContent = '—';
-    el('statAll').textContent = '—';
-    el('statSites').innerHTML =
-      '<tr><td colspan="2" class="empty">Bugsy is keeping count on this machine. ' +
-      'Unlock Pro to see it.</td></tr>';
-  }
-
   function loadStats() {
-    if (!isPro) {
-      renderStatsLocked();
-      return Promise.resolve();
-    }
     return new Promise(function (resolve) {
       chrome.runtime.sendMessage({ type: 'stats' }, function (res) {
         void chrome.runtime.lastError;
@@ -89,84 +61,13 @@
   el('resetStats').addEventListener('click', function () {
     chrome.runtime.sendMessage({ type: 'resetStats' }, function (res) {
       void chrome.runtime.lastError;
-      if (isPro) renderStats(res);
+      renderStats(res);
     });
   });
 
-  function buildPitch() {
-    el('proPrice').textContent = B.PRO_PRICE + ' — ' + B.PRO_TAGLINE;
-    el('proPitch').innerHTML = B.PRO_FEATURES.map(function (f) {
-      return '<li>' + f + '</li>';
-    }).join('');
+  el('donate').href = B.DONATE_URL;
 
-    // 買う先が決まるまでボタンは出さない。押せないボタンより無いほうがまし
-    if (B.BUY_URL) {
-      el('buy').href = B.BUY_URL;
-      el('buy').textContent = 'Get Bugsy Pro — ' + B.PRO_PRICE;
-    }
-  }
-
-  function renderPro(info) {
-    var box = el('proStatus');
-    if (isPro) {
-      box.className = 'pro-status active';
-      box.textContent = info && info.subject
-        ? 'Pro is active — licensed to ' + info.subject
-        : 'Pro is active';
-      el('licenseInput').value = licenseKey;
-      el('activate').textContent = 'Remove';
-    } else {
-      box.className = 'pro-status';
-      box.textContent = info && info.reason === 'expired'
-        ? 'That license has expired.'
-        : 'You are on the free version.';
-      el('activate').textContent = 'Activate';
-    }
-
-    // Pro になったら売り込みは引っ込める
-    el('proPitch').hidden = isPro;
-    el('haveKeyLabel').hidden = isPro;
-    el('buy').hidden = isPro || !B.BUY_URL;
-
-    loadStats();
-    el('customSection').classList.toggle('locked', !isPro);
-    el('statsSection').classList.toggle('locked', !isPro);
-    el('colorField').classList.toggle('locked', !isPro);
-  }
-
-  function applyLicense(key) {
-    return LICENSE.verify(key).then(function (info) {
-      isPro = !!info.valid;
-      licenseKey = isPro ? String(key).trim() : '';
-      renderPro(info);
-      return info;
-    });
-  }
-
-  el('activate').addEventListener('click', function () {
-    el('licenseErr').textContent = '';
-
-    if (isPro) {
-      licenseKey = '';
-      isPro = false;
-      el('licenseInput').value = '';
-      renderPro(null);
-      B.saveSettings({ licenseKey: '' });
-      return;
-    }
-
-    var typed = el('licenseInput').value.trim();
-    if (!typed) return;
-    applyLicense(typed).then(function (info) {
-      if (!info.valid) {
-        el('licenseErr').textContent = REASONS[info.reason] || 'That key is not valid.';
-        return;
-      }
-      B.saveSettings({ licenseKey: licenseKey });
-    });
-  });
-
-  /* ---- ユーザーが自分で足すサイト（Pro） -------------------------------- */
+  /* ---- ユーザーが自分で足すサイト ------------------------------------- */
 
   var customSites = [];
 
@@ -289,7 +190,6 @@
       theme: el('theme').value,
       sites: readSites(),
       customSites: customSites.slice(),
-      licenseKey: licenseKey,
       bugColor: el('bugColor').value,
       rampSeconds: Number(el('ramp').value),
       maxBugs: Number(el('maxBugs').value),
@@ -362,9 +262,6 @@
 
   buildSiteList();
   buildSwatches();
-  buildPitch();
-  B.loadSettings().then(function (s) {
-    writeForm(s);
-    return applyLicense(s.licenseKey);
-  });
+  B.loadSettings().then(writeForm);
+  loadStats();
 })();

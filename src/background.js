@@ -3,10 +3,9 @@
    MV3 の SW は数十秒で寝るので setInterval では数えられない。
    代わりに content script から 1 秒ごとに届く tick を積算し、
    storage.session に書き戻して寝ても復元できるようにしている。 */
-importScripts('./common.js', './license.js');
+importScripts('./common.js');
 
 var B = self.BUGSY;
-var LICENSE = self.BUGSY_LICENSE;
 
 var STREAK_KEY = 'streaks'; // { host: { seconds, lastAt, counted } }
 var SNOOZE_KEY = 'snooze'; // { host: untilEpochMs }
@@ -99,10 +98,7 @@ function grantedOrigins(domains) {
 
 function syncCustomScripts() {
   return B.loadSettings().then(function (settings) {
-    // 自前サイトは Pro 機能。ライセンスが切れたら登録も外す
-    return LICENSE.verify(settings.licenseKey).then(function (lic) {
-      return grantedOrigins(lic.valid ? (settings.customSites || []) : []);
-    });
+    return grantedOrigins(settings.customSites || []);
   }).then(function (origins) {
     return chrome.scripting.getRegisteredContentScripts({ ids: [CUSTOM_SCRIPT_ID] })
       .catch(function () { return []; })
@@ -136,12 +132,10 @@ chrome.permissions.onAdded.addListener(syncCustomScripts);
 chrome.permissions.onRemoved.addListener(syncCustomScripts);
 chrome.runtime.onStartup.addListener(syncCustomScripts);
 chrome.storage.onChanged.addListener(function (changes, area) {
-  // sync 側はライセンスキー。他の端末で Pro を有効にした / 外したときに届く
   if (area === 'local' && changes.settings) syncCustomScripts();
-  if (area === 'sync' && changes.licenseKey) syncCustomScripts();
 });
 
-/* ---- 滞在時間の記録（Pro の統計画面が読む） ---------------------------
+/* ---- 滞在時間の記録（設定画面の統計が読む） -----------------------------
    1 秒ごとの tick で storage に書くと書き込みが多すぎるので、
    メモリに溜めて 10 秒ごとに流す。SW が落ちても失うのは最大 10 秒ぶん。 */
 
@@ -247,13 +241,8 @@ function isSnoozed(host) {
 }
 
 function buildState(host, delta) {
-  var settings;
-  return B.loadSettings().then(function (s) {
-    settings = s;
-    return LICENSE.verify(s.licenseKey);
-  }).then(function (license) {
-    var pro = !!license.valid;
-    var targeted = !!B.matchesAny(host, B.activeDomains(settings, pro));
+  return B.loadSettings().then(function (settings) {
+    var targeted = !!B.matchesAny(host, B.activeDomains(settings));
     var res = advance(host, targeted ? delta : 0, settings);
     if (targeted && delta > 0) bumpStats(host, delta);
     var snoozedUntil = isSnoozed(host);
@@ -276,14 +265,12 @@ function buildState(host, delta) {
         boost = Math.min((visits - 1) * settings.visitBoostSeconds, cap);
       }
       var svc = B.serviceFor(host);
-      var custom = pro && B.matchesAny(host, settings.customSites);
+      var custom = B.matchesAny(host, settings.customSites);
       return {
         host: host,
         service: svc ? svc.label : (custom || null),
         builtIn: !!svc,
         supported: !!svc || !!custom,
-        pro: pro,
-        license: { valid: pro, subject: license.subject || null, reason: license.reason },
         targeted: targeted,
         active: settings.enabled && targeted && !snoozedUntil,
         snoozedUntil: snoozedUntil,
@@ -373,5 +360,7 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
 chrome.runtime.onInstalled.addListener(function () {
   B.loadSettings().then(function (s) {
     return chrome.storage.local.set({ settings: s });
-  });
+  }).then(syncCustomScripts);
+  // 0.1.x の Pro ライセンスキーは storage.sync に置いていた。もう使わないので消す
+  chrome.storage.sync.remove('licenseKey').catch(function () {});
 });

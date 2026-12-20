@@ -16,8 +16,9 @@ SNS に長く居座るほど、ページがじわじわとピクセルアート�
 - タブを 30 秒離れるとタイマーがリセットされる。そのリセットだけが唯一のご褒美
 - 同じ日のうちに戻ってきてもリセットされない。再訪するほど途中から始まる
 - 虫を見たくない人向けに、代わりにページの色を抜いていく静かなモードもある
+- 組み込みの 8 サイト以外に自分のサイトを追加したり、虫の色を変えたり、どのサイトに時間を使ったかをサイト別に見たりできる
 
-Bugsy Pro は買い切りで $9。サブスクリプションもアカウントもありません。組み込みの 8 サイト以外に自分のサイトを追加する機能、虫の色の変更、どのサイトに時間を使ったかのサイト別内訳が付きます。キーはオフラインで署名され、拡張機能に埋め込まれた公開鍵で検証されるので、Pro を有効にしてもネットワークリクエストは一切発生しません。キーは `chrome.storage.sync` に保存されるため、同じ Chrome プロフィールの他のマシンにも引き継がれます。
+すべての機能が無料です。有料プランもアカウントも追跡もありません。Bugsy で時間を取り戻せたと思ったら、[Ko-fi で応援](https://ko-fi.com/koki25ando)してもらえると嬉しいです。
 
 UI は英語です。標準で対応しているのは次の 8 サービスです。
 
@@ -58,7 +59,6 @@ python3 scripts/make-screenshot.py raw.png store/screenshots/01-feed.png \
 |---|---|
 | `manifest.json` | MV3 の定義。組み込みサイトはここ *と* `common.js` の両方にある |
 | `src/common.js` | 対応サービス、デフォルト設定、共通ヘルパー |
-| `src/license.js` | Pro ライセンスキーのオフライン ECDSA 検証 |
 | `src/background.js` | Service Worker。サイトごとの経過時間を管理する唯一の場所 |
 | `src/content.js` | closed shadow root 内の 1 枚の canvas にすべての虫を描く |
 | `src/options.html` / `options.js` | 設定ページ |
@@ -67,26 +67,9 @@ python3 scripts/make-screenshot.py raw.png store/screenshots/01-feed.png \
 | `dev/ui.html` | 拡張機能を読み込まずに設定ページとポップアップを表示する |
 | `scripts/build.sh` | ストア用 zip をビルドする |
 | `scripts/make-screenshot.py` | 撮影した画像をストア用の 1280x800 に変換する |
-| `scripts/license.py` | 署名用の鍵ペアを作り、Pro キーを発行する |
 | `store/listing.md` | ストアのダッシュボードに貼り付ける文言一式 |
 
 **組み込み**サイトを追加するときは、`manifest.json` の `host_permissions` と `content_scripts.matches`、そして `src/common.js` の `SUPPORTED` の 3 箇所を揃えて編集します。1 つでも漏れると、設定ページには表示されるのにそのサイトでは何も起きない、という状態になります。（ユーザーが自分で追加するサイトには、この作業は不要です。）
-
-## ライセンス管理
-
-Pro キーは小さな JSON ペイロードに対する ECDSA P-256 署名で、`src/license.js` に組み込まれた公開鍵を使って WebCrypto で検証します。ライセンスサーバーも外部への通信もありません。飛行機の中でもキーは使えます。
-
-```bash
-python3 scripts/license.py keygen              # 最初の 1 回だけ
-python3 scripts/license.py issue buyer@example.com
-python3 scripts/license.py check BUGSY-...
-```
-
-秘密鍵は `.keys/` に置かれ、git の管理対象外になります。**必ずバックアップしてください。** 対応する公開鍵はすでにインストールされているすべての拡張機能に埋め込まれているので、秘密鍵を失うと、有効なキーを二度と発行できなくなります。
-
-アカウントもデバイス数の制限もありません。キーの文字列そのものが権利なので、アンインストールして入れ直した購入者は、もう一度キーを貼り付けるだけです。受信箱に残っているキーが領収書代わりになります。キー以外はすべて `chrome.storage.local` に残り、キーだけは `chrome.storage.sync` にも書き込まれるので、ユーザーの他のマシンにも自動で届きます。
-
-これはユーザーが読めて編集もできるコードの中のゲートです。違法コピーを防ぐものではなく、防ごうともしていません。お金を払いたい人が払える手段を用意するためにあります。
 
 ## 設計メモ
 
@@ -131,6 +114,12 @@ __bugsy()   // 内部状態を確認する
 ```
 
 `__bugsy()` が存在するのは、プレビューページが `BUGSY_PREVIEW` を立てたときだけです。本物の拡張機能として動いているときは content script が isolated world にいるので、どのページもこのフラグを立てられません。
+
+## 応援
+
+Bugsy は無料で、これからも無料です。続けていくのを応援してもらえる場合は:
+
+- [Ko-fi](https://ko-fi.com/koki25ando) — 1 回きりのコーヒー代。アカウントは不要です
 
 ## ライセンス
 
