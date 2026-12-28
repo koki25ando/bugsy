@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Bugsy Product Hunt gallery</title>
+<!-- Landscape gallery images (1270x760), one per ?n=1..5. Captured by scripts/product-hunt-images.sh.
+     1 is a live frame of demo-video.html. The rest reuse the artwork in store/kofi-gallery. -->
+<style>
+  html, body { margin: 0; width: 1270px; height: 760px; overflow: hidden; }
+  body { background: #f6f1eb; color: #17171b; font-family: "Avenir Next", -apple-system, "Segoe UI", sans-serif; }
+  iframe { border: 0; width: 1270px; height: 760px; }
+  .card { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box;
+          width: 1270px; height: 760px; padding: 0 50px; }
+  .card.top { flex-direction: column; justify-content: center; gap: 44px; text-align: center; }
+  h1 { margin: 0 0 18px; font-size: 54px; line-height: 1.12; font-weight: 700; }
+  p { margin: 0; font-size: 27px; line-height: 1.4; font-weight: 500; color: #57524c; }
+  .art { flex: none; background-repeat: no-repeat; }
+</style>
+<body>
+<script>
+  // crop: [x, y, width, height] in the 1200x1200 source, scale: size on the card
+  var CARDS = {
+    2: { src: '1-the-longer-you-stay', crop: [70, 232, 1056, 884], scale: 0.77,
+         h: 'The longer you stay…', p: 'One bug when you arrive. A hundred after five minutes.' },
+    3: { src: '2-squash-one-two-hatch', crop: [36, 330, 1128, 500], scale: 1, top: true,
+         h: 'Squash one, two hatch', p: 'Fighting the swarm only makes it bigger.' },
+    4: { src: '4-quiet-mode', crop: [72, 234, 1056, 784], scale: 0.78,
+         h: 'Not a fan of bugs?', p: 'Quiet mode slowly turns the page grey instead.' },
+    5: { src: '6-free-and-private', crop: [205, 270, 680, 700], scale: 0.95,
+         h: 'Nothing leaves your browser', p: 'Bugsy is free, and there is nothing hidden in it.' }
+  };
+  var n = Number(new URLSearchParams(location.search).get('n') || 1);
+
+  async function hero() {
+    var f = document.body.appendChild(document.createElement('iframe'));
+    f.src = 'demo-video.html';
+    await new Promise(function (r) { f.onload = r; });
+    var w = f.contentWindow, d = f.contentDocument;
+    var style = d.head.appendChild(d.createElement('style'));
+    style.textContent = 'html,body{width:1270px;height:760px}#browser{width:1150px;height:680px}' +
+      '#feed{width:1146px;height:634px}#cursor,#ring{display:none}#caption{font-size:36px}';
+    await w.demo.ready();
+    for (var i = 0; i <= 395; i++) await w.demo.frame(i);
+    d.getElementById('caption').textContent = 'It doesn’t block social media. It fills it with bugs.';
+  }
+
+  function card(c) {
+    var el = document.body.appendChild(document.createElement('div'));
+    el.className = c.top ? 'card top' : 'card';
+    var text = el.appendChild(document.createElement('div'));
+    text.appendChild(document.createElement('h1')).textContent = c.h;
+    text.appendChild(document.createElement('p')).textContent = c.p;
+    var art = el.appendChild(document.createElement('div'));
+    art.className = 'art';
+    var s = c.scale;
+    art.style.cssText = 'width:' + c.crop[2] * s + 'px;height:' + c.crop[3] * s + 'px;' +
+      'background-image:url(../store/kofi-gallery/' + c.src + '.png);background-size:' + 1200 * s + 'px;' +
+      'background-position:' + -c.crop[0] * s + 'px ' + -c.crop[1] * s + 'px';
+    if (!c.top) text.style.width = 1170 - 40 - c.crop[2] * s + 'px';
+  }
+
+  if (n === 1) hero(); else card(CARDS[n]);
+</script>
+</body>
+</html>
